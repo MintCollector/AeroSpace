@@ -34,6 +34,8 @@ open class Window: TreeNode, Hashable {
     var lastSection: String? = nil
     var lastFocusedAt: UInt64 = 0 // Monotonically increasing value, 0 means never focused
     private var prevUnhiddenProportionalPositionInsideWorkspaceRect: CGPoint?
+    /// Where the window was on screen when it was hidden in a corner. Read only while `isHiddenInCorner`
+    private var rectBeforeHide: Rect?
 
     @MainActor
     init(id: UInt32, _ app: any AbstractApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {
@@ -89,6 +91,7 @@ open class Window: TreeNode, Hashable {
             visibleRect: visibleRect,
         ) else { return false }
         prevUnhiddenProportionalPositionInsideWorkspaceRect = snapshot
+        rectBeforeHide = windowRect
         // Upstream 649301b2: without this, unhide restores the position but not the size,
         // and the window gets nudged away from the right/bottom monitor edges.
         if isFloating {
@@ -170,6 +173,15 @@ open class Window: TreeNode, Hashable {
 
     var isHiddenInCorner: Bool {
         prevUnhiddenProportionalPositionInsideWorkspaceRect != nil
+    }
+
+    /// The rect `move-mouse` aims at. on-focus-changed runs before layout unhides the newly focused window, so a
+    /// hidden window's AX rect is the hide corner: aim at where it was on screen instead.
+    @MainActor
+    func mouseTargetRect() async -> Rect? {
+        if isHiddenInCorner, let rectBeforeHide { return rectBeforeHide }
+        if let lastAppliedLayoutPhysicalRect { return lastAppliedLayoutPhysicalRect }
+        return try? await getAxRect(.nonCancellable)
     }
 
     /// Where `unhideFromCorner` will put this hidden floating window back (global top-left points)

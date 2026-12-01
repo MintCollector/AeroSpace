@@ -237,6 +237,20 @@ final class WindowVisibilityTest: XCTestCase {
         assertEquals(restored.size, original.size)
     }
 
+    // move-mouse runs from on-focus-changed before layout unhides the newly focused window. It must aim at
+    // where the window was on screen, not at the hide corner (that sent the mouse onto a hot corner).
+    func testMouseTargetRectOfHiddenWindowIsItsOnScreenRect() async throws {
+        let workspace = Workspace.get(byName: name)
+        let original = Rect(topLeftX: 100, topLeftY: 100, width: 700, height: 500)
+        let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer, rect: original)
+
+        try await window.hideInCorner(.bottomRightCorner)
+        assertEquals(window.isHiddenInCorner, true)
+        let target = await window.mouseTargetRect().orDie()
+        assertEquals(target.topLeftCorner, original.topLeftCorner)
+        assertEquals(target.size, original.size)
+    }
+
     func testHideCornerAvoidsAdjacentDisplays() {
         let monitor = mainMonitorInfo
         let right = VisibilityTestMonitor(rect: Rect(topLeftX: monitor.rect.maxX, topLeftY: 0, width: 1920, height: 1080))
