@@ -194,7 +194,7 @@ BASE = {
     "floating": [777],
     "visible": {"1": "1", "2": "1-A"},
     "focused_workspace": "1-A", "focused_window": 20100,
-    "labels": {"CC1": "Claude setup", "CC2": "Aero helper", "CC5": "Jarvis", "CC5-Aerospace": "Workspace labels"},
+    "labels": {"CC1": "Dotfiles", "CC2": "Aero helper", "CC5": "Jarvis", "CC5-Aerospace": "Workspace labels"},
 }
 
 
