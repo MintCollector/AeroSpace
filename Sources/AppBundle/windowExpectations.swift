@@ -65,7 +65,7 @@ struct WindowExpectation {
     }
     guard mayMatch else { return false }
     noFocusSuppression[windowId] = NoFocusSuppressionEntry(
-        restoreWindowId: focus.windowOrNil?.windowId,
+        restoreWindowId: globalFocus.windowOrNil?.windowId,
         pid: pid,
         deadline: now.addingTimeInterval(noFocusSuppressionTtl),
     )
@@ -85,7 +85,7 @@ struct WindowExpectation {
     let expected = pendingWindowExpectations.contains { expectation in
         !expectation.takeFocus && expectation.hasAppCondition && expectation.mayMatchApp(bundleId: appBundleId, appName: appName)
     }
-    guard expected, let restore = focus.windowOrNil, restore.app.pid != pid else { return false }
+    guard expected, let restore = globalFocus.windowOrNil, restore.app.pid != pid else { return false }
     restore.nativeFocus()
     focusLog("[expect-window] refused activation of \(appBundleId ?? "?") (pid \(pid)), native focus pushed back to window \(restore.windowId)")
     return true

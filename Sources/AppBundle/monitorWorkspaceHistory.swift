@@ -14,8 +14,8 @@ import Common
 /// in the middle of a command sequence doesn't count; and by workspace-back-and-forth before it goes back
 @MainActor func trackVisibleWorkspaces() {
     var visible: [CGPoint: String] = [:]
-    for monitor in monitorInfos {
-        visible[monitor.rect.topLeftCorner] = monitor.activeWorkspace.name
+    for monitor in globalUnsortedMonitorInfos {
+        visible[monitor.rect.topLeftCorner] = monitor.visibleWorkspace.name
     }
     recordVisibleWorkspaces(visible)
 }
@@ -55,6 +55,6 @@ extension MonitorInfo {
         let point = rect.topLeftCorner
         return (monitorWorkspaceHistory[point] ?? []).lazy
             .map { Workspace.get(byName: $0) }
-            .first { ws in !ws.isVisible && (ws.forceAssignedMonitor.map { $0.rect.topLeftCorner == point } ?? true) }
+            .first { ws in !ws.isVisible && (ws.forceAssignedMonitorInfo.map { $0.rect.topLeftCorner == point } ?? true) }
     }
 }

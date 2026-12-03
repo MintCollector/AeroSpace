@@ -20,7 +20,7 @@ struct MoveCommand: Command {
         }
         let result: BinaryExitCode
         switch currentWindow.windowParentCases {
-            case .unbound: result = .fail
+            case nil: result = .fail
             case .tilingContainer(let parent):
                 guard let indexOfCurrent = currentWindow.ownIndex else { return .fail(io.err(bugPrompt())) }
                 let indexOfSiblingTarget = indexOfCurrent + direction.focusOffset
@@ -87,7 +87,7 @@ struct MoveCommand: Command {
             if monitors.indices.contains(index) {
                 let moveNodeToMonitorArgs = MoveNodeToMonitorCmdArgs(target: .direction(direction))
                     .copy(\.windowId, window.windowId)
-                    .copy(\.focusFollowsWindow, focus.windowOrNil == window)
+                    .copy(\.focusFollowsWindow, globalFocus.windowOrNil == window)
 
                 return MoveNodeToMonitorCommand(args: moveNodeToMonitorArgs).run(env, io)
             } else {
@@ -133,6 +133,8 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
             // Impossible: tilingContainer's parent can only be a workspace or tilingContainer
             case .floatingWindowsContainer,
                  .macosMinimizedWindowsContainer,
+                 .monitor,
+                 .workspacesContainer,
                  .macosFullscreenWindowsContainer,
                  .macosHiddenAppsWindowsContainer,
                  .macosPopupWindowsContainer: true

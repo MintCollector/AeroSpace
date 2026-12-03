@@ -48,15 +48,15 @@ struct ListTreeCommand: Command {
         let snap = readCgWindowSnapshot()
 
         var monitorNodes: [JsonTreeNode] = []
-        for monitor in sortedMonitorInfos {
+        for monitor in globalSortedMonitorInfos {
             let monitorPoint = monitor.rect.topLeftCorner
-            let monitorWorkspaces = Workspace.all.filter { $0.workspaceMonitor.rect.topLeftCorner == monitorPoint }
+            let monitorWorkspaces = Workspace.all.filter { $0.workspaceMonitorInfo.rect.topLeftCorner == monitorPoint }
 
             var workspaceNodes: [JsonTreeNode] = []
             for workspace in monitorWorkspaces {
                 let preview = workspace.previewLayoutRects()
                 let tiled = workspace.previewLayoutRects(asTiles: true)
-                let monitorOrigin = workspace.workspaceMonitor.rect.topLeftCorner
+                let monitorOrigin = workspace.workspaceMonitorInfo.rect.topLeftCorner
                 // Preserve allLeafWindowsRecursive order — the helper derives window-tree-index from it.
                 var windowNodes: [JsonTreeNode] = []
                 for window in workspace.allLeafWindowsRecursive where window.isBound {
@@ -94,7 +94,7 @@ struct ListTreeCommand: Command {
             }
         }
 
-        let root = JsonTreeRoot(focusedWindowId: focus.windowOrNil?.windowId, monitors: monitorNodes)
+        let root = JsonTreeRoot(focusedWindowId: globalFocus.windowOrNil?.windowId, monitors: monitorNodes)
         guard let json = JSONEncoder.aeroSpaceDefault.encodeToString(root) else {
             return .fail(io.err("Failed to encode tree to JSON"))
         }

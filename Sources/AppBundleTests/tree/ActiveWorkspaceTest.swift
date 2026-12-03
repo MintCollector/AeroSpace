@@ -8,7 +8,7 @@ final class ActiveWorkspaceTest: XCTestCase {
 
     func testAMonitorThatIsGoneShowsTheWorkspaceInItsPlace() {
         // A command captured the monitor, then awaited while it was unplugged. This used to recurse forever
-        assertEquals(GoneMonitor().activeWorkspace, mainMonitorInfo.activeWorkspace)
+        assertEquals(GoneMonitor().visibleWorkspace, mainMonitorInfo.visibleWorkspace)
     }
 }
 

@@ -27,7 +27,7 @@ final class ListTreeTest: XCTestCase {
     @MainActor
     func testListTreeOutputShapeAndCachedRect() async throws {
         setUpWorkspacesForTests()
-        let w = TestWindow.new(id: 5, parent: focus.workspace.rootTilingContainer,
+        let w = TestWindow.new(id: 5, parent: globalFocus.workspace.rootTilingContainer,
                                rect: Rect(topLeftX: 1, topLeftY: 1, width: 1, height: 1))
         // Cached layout rect differs from the AX rect on purpose; list-tree must report the cached one.
         w.lastAppliedLayoutPhysicalRect = Rect(topLeftX: 100, topLeftY: 200, width: 300, height: 400)
@@ -71,7 +71,7 @@ final class ListTreeTest: XCTestCase {
         let w11 = windows.first { ($0["window-id"] as? Int) == 11 }!
         let w12 = windows.first { ($0["window-id"] as? Int) == 12 }!
         let preview = hidden.previewLayoutRects()
-        let origin = hidden.workspaceMonitor.rect.topLeftCorner
+        let origin = hidden.workspaceMonitorInfo.rect.topLeftCorner
         assertEquals(w11["window-layout-x"] as? Int, Int(preview[11]!.topLeftX - origin.x))
         assertEquals(w11["window-layout-width"] as? Int, Int(preview[11]!.width))
         assertTrue((w12["window-layout-x"] as! Int) > (w11["window-layout-x"] as! Int))
@@ -96,7 +96,7 @@ final class ListTreeTest: XCTestCase {
         let w11 = windows.first { ($0["window-id"] as? Int) == 11 }!
         let w12 = windows.first { ($0["window-id"] as? Int) == 12 }!
         let tiled = hidden.previewLayoutRects(asTiles: true)
-        let origin = hidden.workspaceMonitor.rect.topLeftCorner
+        let origin = hidden.workspaceMonitorInfo.rect.topLeftCorner
         assertEquals(w12["window-tiled-x"] as? Int, Int(tiled[12]!.topLeftX - origin.x))
         assertEquals(w12["window-tiled-width"] as? Int, Int(tiled[12]!.width))
         func right(_ w: [String: Any], _ prefix: String) -> Int { (w["\(prefix)-x"] as! Int) + (w["\(prefix)-width"] as! Int) }

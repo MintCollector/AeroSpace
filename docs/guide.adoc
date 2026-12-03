@@ -421,7 +421,7 @@ The visible child is selected by focus history of the container.
 [#normalization]
 === Normalization
 
-By default, AeroSpace does two types of tree normalizations:
+By default, AeroSpace performs two types of tree normalizations:
 
 . Containers that have only one child are "flattened".
 The root container is an exception, it is allowed to have a single window child.
@@ -687,7 +687,7 @@ You can use `on-window-detected` config option to run commands every time a new 
 ----
 
 `on-window-detected` is an ordered list of callback objects.
-Every object has `if` (optional) and `run` (mandatory) keys inside.
+Every object has `if` and `run` (both are mandatory) keys inside.
 When a new window is detected:
 
 . AeroSpace processes the list of the callback objects in the defined order.

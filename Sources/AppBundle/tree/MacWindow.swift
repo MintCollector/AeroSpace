@@ -47,9 +47,9 @@ final class MacWindow: Window {
         }
         let rect = try await macApp.getAxRect(windowId, .cancellable)
         let workspace = isStartup
-            ? (rect?.center.monitorApproximation ?? mainMonitorInfo).activeWorkspace
-            : focus.workspace
-        let (windowType, isAxReady) = try await macApp.getAxUiElementWindowTypeAndReadiness(windowId, getWindowLevel(for: windowId), .cancellable)
+            ? (rect?.center.monitorApproximation ?? mainMonitorInfo).visibleWorkspace
+            : globalFocus.workspace
+        let (windowType, isAxReady) = try await macApp.getAxUiElementWindowTypeAndReadiness(windowId, try await getWindowLevel(for: windowId, .cancellable), .cancellable)
 
         // atomic synchronous section
         if let existing = allWindowsMap[windowId] { return existing }
@@ -156,7 +156,7 @@ final class MacWindow: Window {
     //                        If you are unsure, it's better to pass `false`
     @MainActor
     func garbageCollect(skipClosedWindowsCache: Bool) {
-        let wasFocused = focus.windowOrNil == self
+        let wasFocused = globalFocus.windowOrNil == self
         if MacWindow.allWindowsMap.removeValue(forKey: windowId) == nil {
             return
         }
@@ -179,7 +179,7 @@ final class MacWindow: Window {
         lastWindowDestroyedDate = .now
         let parent = unbindFromParent().parent
         let deadWindowWorkspace = parent.nodeWorkspace
-        let focus = focus
+        let focus = globalFocus
         if let deadWindowWorkspace, deadWindowWorkspace == focus.workspace ||
             deadWindowWorkspace == prevFocusedWorkspace && prevFocusedWorkspaceDate.distance(to: .now) < 1
         {
@@ -199,6 +199,8 @@ final class MacWindow: Window {
                     }
                 case .macosPopupWindowsContainer, // Don't switch back on popup destruction
                      .workspace, // Workspace is invalid parent for windows
+                     .monitor, // Monitor is invalid parent for windows
+                     .workspacesContainer, // WorkspacesContainer is invalid parent for windows
                      .macosMinimizedWindowsContainer: // Don't switch back on minimized windows destruction
                     break
             }
@@ -247,7 +249,7 @@ extension Window {
             data = unbindAndGetBindingDataForNewTilingWindow(workspace, window: self, autoTile: autoTile)
         } else {
             let macWindow = self.asMacWindow()
-            let windowType = try await macWindow.macApp.getAxUiElementWindowType(macWindow.windowId, getWindowLevel(for: macWindow.windowId), cm)
+            let windowType = try await macWindow.macApp.getAxUiElementWindowType(macWindow.windowId, try await getWindowLevel(for: macWindow.windowId, cm), cm)
             data = unbindAndGetBindingDataForNewWindow(windowType, workspace, window: self)
         }
         bind(to: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
@@ -293,7 +295,7 @@ func runOnWindowDetected(ifConventional window: Window) async {
             } else {
                 _ = await onWindowDetected(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, window, isDetection: true)
             }
-        case .macosPopupWindowsContainer, .unbound:
+        case .macosPopupWindowsContainer, nil:
             break
     }
 }

@@ -1,3 +1,4 @@
+// periphery:ignore:all
 extension Dictionary {
     // periphery:ignore - unused in this fork only: upstream calls it from
     // MacApp.refreshAndGetAliveWindowIds, which e24a68b7 rewrote around a CGWindowList

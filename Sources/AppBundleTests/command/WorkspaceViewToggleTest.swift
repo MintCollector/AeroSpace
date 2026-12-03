@@ -218,7 +218,7 @@ final class WorkspaceViewToggleTest: XCTestCase {
 
         _ = await WorkspaceBackAndForthCommand(args: WorkspaceBackAndForthCmdArgs(rawArgs: [])).run(.defaultEnv, .emptyStdin)
 
-        assertEquals(focus.workspace, ws2)
+        assertEquals(globalFocus.workspace, ws2)
         assertEquals(ws1.viewToggledStates.count, 0)
         assertEquals(ws2.rootTilingContainer.children.count, 1)
     }

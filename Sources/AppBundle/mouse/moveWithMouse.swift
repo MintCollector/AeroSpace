@@ -33,13 +33,13 @@ private func moveWithMouse(_ window: Window) async throws { // todo cover with t
             return // Unconventional windows can't be moved with mouse
         case .tilingContainer:
             moveTilingWindow(window)
-        case .unbound: return
+        case nil: return
     }
 }
 
 @MainActor
 private func moveFloatingWindow(_ window: Window) async throws {
-    guard let targetWorkspace = try await window.getCenter(.cancellable)?.monitorApproximation.activeWorkspace else { return }
+    guard let targetWorkspace = try await window.getCenter(.cancellable)?.monitorApproximation.visibleWorkspace else { return }
     guard let parent = window.parent else { return }
     if targetWorkspace != parent {
         window.bindAsFloatingWindow(to: targetWorkspace)
@@ -65,7 +65,7 @@ func dropDraggedTilingWindowIfNeeded() {
           let windowId = draggedTilingWindowId, let window = Window.get(byId: windowId), window.parent is TilingContainer
     else { return }
     let mouseLocation = mouseLocation
-    let targetWorkspace = mouseLocation.monitorApproximation.activeWorkspace
+    let targetWorkspace = mouseLocation.monitorApproximation.visibleWorkspace
     let target = mouseLocation
         .findWindowRecursively(in: targetWorkspace.rootTilingContainer, virtual: false, fullscreenCoversAll: false)?
         .takeIf { $0 != window }
@@ -108,7 +108,7 @@ private func moveTilingWindow(_ window: Window) {
         return
     }
     let mouseLocation = mouseLocation
-    let targetWorkspace = mouseLocation.monitorApproximation.activeWorkspace
+    let targetWorkspace = mouseLocation.monitorApproximation.visibleWorkspace
     let swapTarget = mouseLocation
         .findWindowRecursively(in: targetWorkspace.rootTilingContainer, virtual: false, fullscreenCoversAll: false)?
         .takeIf { $0 != window }

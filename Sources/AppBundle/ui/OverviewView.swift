@@ -73,14 +73,14 @@ public final class OverviewPanel: NSPanelHud {
 }
 
 @MainActor private func collectOverviewWorkspaces() -> [OverviewWorkspaceModel] {
-    let focus = focus
+    let focus = globalFocus
     // Workspace.all is sorted the same way as in 'list-workspaces'
     return Workspace.all
         .filter { !$0.allLeafWindowsRecursive.isEmpty || $0 == focus.workspace }
         .map { workspace in
             OverviewWorkspaceModel(
                 name: workspace.name,
-                monitorName: workspace.workspaceMonitor.name,
+                monitorName: workspace.workspaceMonitorInfo.name,
                 isFocused: workspace == focus.workspace,
                 windows: workspace.allLeafWindowsRecursive.map { window in
                     OverviewWindowModel(

@@ -18,7 +18,7 @@ struct ResizeCommand: Command {
             guard let rect = try? await window.getAxRect(.cancellable) else { return .fail }
             let size = rect.size
             let topLeftCorner = rect.topLeftCorner
-            let monitorRect = target.workspace.workspaceMonitor.rect
+            let monitorRect = target.workspace.workspaceMonitorInfo.rect
 
             let computeTopLeftCornerAndSize = { (diffSize: CGSize) -> (CGPoint, CGSize) in
                 let newX = if topLeftCorner.x + size.width + diffSize.width / 2 > monitorRect.maxX {

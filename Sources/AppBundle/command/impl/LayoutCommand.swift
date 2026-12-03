@@ -41,7 +41,7 @@ struct LayoutCommand: Command {
                         return .fail(io.err(msg))
                     case .macosPopupWindowsContainer(let it):
                         node = .macosPopupWindowsContainer(it)
-                    case .unbound:
+                    case nil:
                         return .fail(io.err(bugPrompt()))
                 }
             case nil:

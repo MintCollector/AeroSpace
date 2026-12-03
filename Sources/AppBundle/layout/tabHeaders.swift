@@ -42,8 +42,8 @@ final class LayoutContext {
     var tabHeaderSnapshots: [TabHeaderSnapshot] = []
 
     init(_ workspace: Workspace, asTiles: Bool = false) {
-        let monitor = workspace.workspaceMonitor
-        let monitors = monitorInfos
+        let monitor = workspace.workspaceMonitorInfo
+        let monitors = globalUnsortedMonitorInfos
         self.workspace = workspace
         self.hideCorner = monitor.optimalHideCorner(monitors: monitors)
         self.suppressScrollingPeek = monitor.hasMonitorInRightSpillBand(monitors: monitors)
@@ -94,7 +94,7 @@ final class TabHeaderTitleCache {
     private init() {}
 
     func title(for window: Window, now: Date = .now) async throws -> String {
-        let shouldRefresh = focus.windowOrNil == window
+        let shouldRefresh = globalFocus.windowOrNil == window
         if let cached = titles[window.windowId],
            !shouldRefresh,
            cached.updatedAt.distance(to: now) <= ttl
@@ -135,7 +135,8 @@ extension TreeNode {
             case .tilingContainer:
                 return mostRecentWindowRecursive ?? anyLeafWindowRecursive
             case .workspace, .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer,
-                 .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer, .floatingWindowsContainer:
+                 .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer, .floatingWindowsContainer,
+                 .monitor, .workspacesContainer:
                 return nil
         }
     }

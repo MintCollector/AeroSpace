@@ -91,13 +91,13 @@ struct FocusCommand: Command {
                 case .wrapAroundAllMonitors: .fail(io.err("Must be discarded by args parser"))
             }
         case .allMonitorsOuterFrame:
-            let currentMonitor = target.workspace.workspaceMonitor
+            let currentMonitor = target.workspace.workspaceMonitorInfo
             guard let (monitors, index) = currentMonitor.findRelativeMonitor(inDirection: direction) else {
                 return .fail(io.err(bugPrompt("Should never happen. Can't find the current monitor")))
             }
 
             if let targetMonitor = monitors.getOrNil(atIndex: index) {
-                return .from(bool: targetMonitor.activeWorkspace.focusWorkspace())
+                return .from(bool: targetMonitor.visibleWorkspace.focusWorkspace())
             } else {
                 guard let wrapped = monitors.get(wrappingIndex: index) else { return .fail(io.err(bugPrompt("\(index) \(monitors)"))) }
                 return hitAllMonitorsOuterFrameBoundaries(target, io, args, direction, wrapped)
@@ -120,8 +120,8 @@ struct FocusCommand: Command {
         case .wrapAroundTheWorkspace:
             return wrapAroundTheWorkspace(target, io, direction)
         case .wrapAroundAllMonitors:
-            wrappedMonitor.activeWorkspace.findLeafWindowRecursive(snappedTo: direction.opposite)?.markAsMostRecentChild()
-            return .from(bool: wrappedMonitor.activeWorkspace.focusWorkspace())
+            wrappedMonitor.visibleWorkspace.findLeafWindowRecursive(snappedTo: direction.opposite)?.markAsMostRecentChild()
+            return .from(bool: wrappedMonitor.visibleWorkspace.focusWorkspace())
     }
 }
 
@@ -156,7 +156,7 @@ struct FocusCommand: Command {
         // Ours: per-workspace outer gaps. Upstream: findIn -> findWindowRecursively, which gained
         // fullscreenCoversAll (false here -- this projects floating windows into the tiling tree,
         // it is not the focus-follows-mouse hit test).
-        if let target = center.coerce(in: workspace.workspaceMonitor.visibleRectPaddedByOuterGaps(forWorkspace: workspace.name))?
+        if let target = center.coerce(in: workspace.workspaceMonitorInfo.visibleRectPaddedByOuterGaps(forWorkspace: workspace.name))?
             .findWindowRecursively(in: workspace.rootTilingContainer, virtual: true, fullscreenCoversAll: false)
         {
             guard let targetCenter = target.lastAppliedLayoutVirtualRect?.center else { continue }
@@ -234,6 +234,7 @@ extension TreeNode {
                 }
             case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer,
                  .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer,
+                 .monitor, .workspacesContainer,
                  .floatingWindowsContainer:
                 die("Impossible")
         }
