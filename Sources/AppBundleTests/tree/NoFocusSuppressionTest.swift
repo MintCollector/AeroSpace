@@ -20,7 +20,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         let detected = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
         config.onWindowDetected = [noFocusRule]
 
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         assertEquals(noFocusSuppression[2]?.restoreWindowId, 1)
         assertEquals(focus.windowOrNil?.windowId, 1) // Arming must not move the focus
@@ -36,7 +36,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         await checkOnFocusChangedCallbacks_nonCancellable() // Now prevFocus points to window 1
         config.onWindowDetected = [noFocusRule]
 
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         assertEquals(noFocusSuppression[2]?.restoreWindowId, 1)
         assertEquals(focus.windowOrNil?.windowId, 1) // Model focus restored
@@ -52,7 +52,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         first.checkFurtherCallbacks = true
         config.onWindowDetected = [first, noFocusRule]
 
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         assertEquals(noFocusSuppression.count, 1)
         assertEquals(noFocusSuppression[2]?.restoreWindowId, 1)
@@ -65,7 +65,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         let detected = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
         config.onWindowDetected = [WindowDetectedCallback(matcher: .command(.empty), rawRun: .empty)]
 
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         assertEquals(noFocusSuppression.isEmpty, true)
     }
@@ -77,7 +77,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         updateFocusCache(focused) // Adopt the initial focus: lastKnown = 1
         let detected = TestWindow.new(id: 2, parent: Workspace.get(byName: "other").rootTilingContainer)
         config.onWindowDetected = [noFocusRule]
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         TestApp.shared.focusedWindow = detected // Simulate the native focus steal
         updateFocusCache(detected)
@@ -94,7 +94,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         updateFocusCache(focused)
         let detected = TestWindow.new(id: 2, parent: Workspace.get(byName: "other").rootTilingContainer)
         config.onWindowDetected = [noFocusRule]
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         TestApp.shared.focusedWindow = detected
         updateFocusCache(detected, now: Date().addingTimeInterval(noFocusSuppressionTtl + 0.1))
@@ -112,7 +112,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         updateFocusCache(focused)
         let detected = TestWindow.new(id: 2, parent: Workspace.get(byName: "other").rootTilingContainer)
         config.onWindowDetected = [noFocusRule]
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         focused.unbindFromParent() // Restore target dies while suppression is pending
         TestApp.shared.focusedWindow = detected
@@ -130,7 +130,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         updateFocusCache(focused)
         let detected = TestWindow.new(id: 2, parent: Workspace.get(byName: "other").rootTilingContainer)
         config.onWindowDetected = [WindowDetectedCallback(matcher: .command(.empty), rawRun: .empty)]
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         TestApp.shared.focusedWindow = detected
         updateFocusCache(detected)
@@ -145,7 +145,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals(focused.focusWindow(), true)
         let detected = TestWindow.new(id: 2, parent: Workspace.get(byName: "other").rootTilingContainer)
         config.onWindowDetected = [noFocusRule]
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         TestApp.shared.focusedWindow = detected // Native steal, model not yet aware
         fastBounceNoFocusSuppression(windowId: 2, pid: nil)
@@ -160,7 +160,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals(focused.focusWindow(), true)
         let detected = TestWindow.new(id: 2, parent: Workspace.get(byName: "other").rootTilingContainer)
         config.onWindowDetected = [noFocusRule]
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         TestApp.shared.focusedWindow = detected
         fastBounceNoFocusSuppression(windowId: nil, pid: TestApp.shared.pid) // App-activation path
@@ -175,7 +175,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals(focused.focusWindow(), true)
         let detected = TestWindow.new(id: 2, parent: Workspace.get(byName: "other").rootTilingContainer)
         config.onWindowDetected = [noFocusRule]
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         TestApp.shared.focusedWindow = detected
         fastBounceNoFocusSuppression(windowId: 2, pid: nil, now: Date().addingTimeInterval(noFocusSuppressionTtl + 0.1))

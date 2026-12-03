@@ -254,7 +254,7 @@ final class AutoTilingTest: XCTestCase {
             rawRun: parseCommand("layout floating").cmdOrDie,
         )]
         let third = openWindow(3, on: workspace)
-        await tryOnWindowDetected(third)
+        await runOnWindowDetected(ifConventional: third)
         workspace.normalizeContainers()
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(2)]))
         assertTrue(third.isFloating)

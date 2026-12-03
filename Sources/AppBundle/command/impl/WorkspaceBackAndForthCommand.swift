@@ -27,7 +27,7 @@ struct WorkspaceBackAndForthCommand: Command {
             case .main:
                 return mainMonitorInfo
             case .secondary:
-                guard let monitor = MonitorDescription.secondary.resolveMonitor(sortedMonitors: sortedMonitors) else {
+                guard let monitor = MonitorDescription.secondary.resolveMonitorInfo(sortedMonitors: sortedMonitors) else {
                     io.err("There is no secondary monitor: it takes exactly two monitors")
                     return nil
                 }

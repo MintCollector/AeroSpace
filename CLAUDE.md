@@ -57,8 +57,8 @@ bash script/generate-cmd-help.sh
 - `expect-window` (fork-only, one-shot scripted window claims): `Sources/AppBundle/windowExpectations.swift`, built on
   the no-focus entries and hooked in three places, in time order:
   app activation (`GlobalObserver`, `bounceExpectedAppActivation`), AX windowCreated (`refresh.swift`,
-  `preArmWindowExpectations`), and detection (`tryOnWindowDetected`, which consumes the expectation and skips config rules).
-  Hook detection in `tryOnWindowDetected`, not `onWindowDetected`: `run-callback` also calls the latter for existing windows.
+  `preArmWindowExpectations`), and detection (`runOnWindowDetected(ifConventional:)`, which consumes the expectation and skips config rules).
+  Hook detection in `runOnWindowDetected(ifConventional:)`, not `onWindowDetected`: `run-callback` also calls the latter for existing windows.
   User doc: `docs/aerospace-expect-window.adoc`.
 - `workspace-back-and-forth` is per monitor (fork-only, `--monitor <monitor-id>|main|secondary|mouse|focused`;
   `workspace --auto-back-and-forth` uses it too): `Sources/AppBundle/monitorWorkspaceHistory.swift` records the workspaces

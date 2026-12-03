@@ -36,7 +36,7 @@ private let sectionParser: [String: any ParserProtocol<WorkspaceSection>] = [
 
 func parseWorkspaceSections(_ raw: OrderedJson, _ backtrace: ConfigBacktrace, _ c: inout ConfigParserContext) -> WorkspaceSections? {
     let errorsBefore = c.errors.count
-    let result = parseTable(raw, WorkspaceSections(), workspaceSectionsParser, backtrace, &c)
+    let result = parseNonEmptyTable(raw, WorkspaceSections(), workspaceSectionsParser, backtrace, &c)
     if c.errors.count > errorsBefore { return nil }
     let names = result.sections.map(\.name)
     if names.count < 2 {
@@ -57,7 +57,7 @@ func parseWorkspaceSections(_ raw: OrderedJson, _ backtrace: ConfigBacktrace, _ 
 private func parseSectionList(_ raw: OrderedJson, _ backtrace: ConfigBacktrace, _ c: inout ConfigParserContext) -> [WorkspaceSection] {
     guard let array = parseTomlArray(raw, backtrace).getOrNil(appendErrorTo: &c.errors) else { return [] }
     return array.enumerated().map { index, rawSection in
-        parseTable(rawSection, WorkspaceSection(), sectionParser, backtrace + .index(index), &c)
+        parseNonEmptyTable(rawSection, WorkspaceSection(), sectionParser, backtrace + .index(index), &c)
     }
 }
 

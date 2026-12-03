@@ -52,7 +52,7 @@ final class RuleRecheckTest: XCTestCase {
 
     private func detect(id: UInt32, title: String) async -> TestWindow {
         let window = TestWindow.new(id: id, parent: Workspace.get(byName: name).rootTilingContainer, title: title)
-        await tryOnWindowDetected(window)
+        await runOnWindowDetected(ifConventional: window)
         return window
     }
 
@@ -81,7 +81,7 @@ final class RuleRecheckTest: XCTestCase {
         window.hasTitleEvents = true
         window.lastKnownTitle = "Meet"
 
-        await tryOnWindowDetected(window)
+        await runOnWindowDetected(ifConventional: window)
 
         assertEquals(window.nodeWorkspace?.name, "M")
     }
@@ -236,7 +236,7 @@ final class RuleRecheckTest: XCTestCase {
         )
         let window = TestWindow.new(id: 2, parent: workspace.rootTilingContainer, title: "Inbox")
 
-        await tryOnWindowDetected(window)
+        await runOnWindowDetected(ifConventional: window)
         assertEquals(window.nodeWorkspace?.name, "X")
         assertNil(window.ruleRecheck)
 
