@@ -20,7 +20,7 @@ struct BalanceSizesCommand: Command {
 private func balance(_ parent: TilingContainer) {
     let equalWeight: CGFloat? = switch parent.layout {
         case .tiles: CGFloat(parent.children.sumOfDouble { $0.getWeight(parent.orientation) }).div(parent.children.count)
-        case .accordion: nil
+        case .accordion, .scrolling, .tabs: nil
     }
     for child in parent.children {
         switch parent.layout {
