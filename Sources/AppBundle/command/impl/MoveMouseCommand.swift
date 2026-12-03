@@ -6,6 +6,8 @@ struct MoveMouseCommand: Command {
     /*conforms*/ let shouldResetClosedWindowsCache = false
 
     func run(_ env: CmdEnv, _ io: CmdIo) async -> BinaryExitCode {
+        // A focus-change callback right after a click in aero-helper's UI (mouseFollowSuppression.swift)
+        if skipCallbackMoveMouse { return .succ }
         let mouse = mouseLocation
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
         switch args.mouseTarget.val {

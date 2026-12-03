@@ -66,6 +66,10 @@ bash script/generate-cmd-help.sh
   (`.scratchpad`); `workspace`/`move-node-to-workspace` `next|prev` skip them too (`getNextPrevWorkspace`, unless the
   list comes from stdin). aero-helper has no back-and-forth of its own: ctrl-enter's `aero-helper workspace-back-and-forth`
   reaches this command through `aero-helper run`.
+- Mouse-follow suppression (fork-only): `Sources/AppBundle/mouseFollowSuppression.swift`. For 1 s after aero-helper stamps
+  `mouse-follow-suppressed-at` in the `com.apple.aerospace` defaults (it does before acting on a click in its UI), `move-mouse`
+  run by `on-focus-changed` / `on-focused-monitor-changed` is a no-op (`skipCallbackMoveMouse`, set in
+  `checkOnFocusChangedCallbacks_nonCancellable`). Key bindings and the CLI still move the mouse.
 - `recheck` rules (fork-only, `recheck = until-matched|every-match|every-change` on an `on-window-detected` rule):
   `Sources/AppBundle/windowRuleRecheck.swift`. Rules run only in the check pass at the end of
   `runHeavyCompleteRefreshSession`; title notifications (`AxWindow.new`, best effort) check in memory and start a
