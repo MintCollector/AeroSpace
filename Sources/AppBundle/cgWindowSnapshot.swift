@@ -43,3 +43,7 @@ func parseCgWindowSnapshot(_ dicts: [NSDictionary]) -> [UInt32: CgWindowInfo] {
     }
     return result
 }
+
+extension [UInt32: CgWindowInfo] {
+    @MainActor subscript(window window: Window) -> CgWindowInfo? { window.nativeWindowId.flatMap { self[$0] } }
+}

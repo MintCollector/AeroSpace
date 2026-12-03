@@ -12,10 +12,10 @@ public struct ExpectWindowCmdArgs: CmdArgs {
             "--focus": trueBoolFlag(\.takeFocus),
         ],
         posArgs: [
-            dashDashArg(mandatory: false),
+            doubleDashArg(mandatory: false),
             ArgParser(\.commands, consumeAllStrPosArgs),
         ],
-        conflictingOptions: [],
+        conflictingFlags: [],
     )
 
     public var appId: String? = nil

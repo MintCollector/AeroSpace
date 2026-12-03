@@ -12,7 +12,7 @@ final class AutoTilingTest: XCTestCase {
     }
 
     @discardableResult
-    private func openWindow(_ id: UInt32, on workspace: Workspace) -> TestWindow {
+    private func openWindow(_ id: OpaqueWindowId, on workspace: Workspace) -> TestWindow {
         let data = workspace.prepareTilingWindowInsertion(autoTile: true)
         let window = TestWindow.new(id: id, parent: data.parent, adaptiveWeight: data.adaptiveWeight)
         window.bind(to: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
@@ -30,7 +30,7 @@ final class AutoTilingTest: XCTestCase {
 
     func testThirdWindowStacksAndFurtherSplitsAlternate() {
         let workspace = Workspace.get(byName: name)
-        for id: UInt32 in 1 ... 3 { openWindow(id, on: workspace) }
+        for id: OpaqueWindowId in [1, 2, 3] { openWindow(id, on: workspace) }
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
             .window(1), .v_tiles([.window(2), .window(3)]),
         ]))
@@ -59,7 +59,7 @@ final class AutoTilingTest: XCTestCase {
     func testVerticalRootSplitsHorizontally() {
         config.defaultRootContainerOrientation = .vertical
         let workspace = Workspace.get(byName: name)
-        for id: UInt32 in 1 ... 3 { openWindow(id, on: workspace) }
+        for id: OpaqueWindowId in [1, 2, 3] { openWindow(id, on: workspace) }
         assertEquals(workspace.rootTilingContainer.layoutDescription, .v_tiles([
             .window(1), .h_tiles([.window(2), .window(3)]),
         ]))
@@ -68,7 +68,7 @@ final class AutoTilingTest: XCTestCase {
     func testDisabledPreservesSiblingInsertion() {
         config.enableAutoTiling = false
         let workspace = Workspace.get(byName: name)
-        for id: UInt32 in 1 ... 3 { openWindow(id, on: workspace) }
+        for id: OpaqueWindowId in [1, 2, 3] { openWindow(id, on: workspace) }
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
             .window(1), .window(2), .window(3),
         ]))
@@ -77,7 +77,7 @@ final class AutoTilingTest: XCTestCase {
     func testAccordionKeepsSiblingInsertion() {
         config.defaultRootContainerLayout = .accordion
         let workspace = Workspace.get(byName: name)
-        for id: UInt32 in 1 ... 3 { openWindow(id, on: workspace) }
+        for id: OpaqueWindowId in [1, 2, 3] { openWindow(id, on: workspace) }
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_accordion([
             .window(1), .window(2), .window(3),
         ]))

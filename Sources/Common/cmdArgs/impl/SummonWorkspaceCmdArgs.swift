@@ -9,7 +9,7 @@ public struct SummonWorkspaceCmdArgs: CmdArgs {
             "--when-visible": ArgParser(\.rawWhenVisibleAction, upcastArgParserFun(parseWhenVisibleAction)),
         ],
         posArgs: [
-            dashDashArg(mandatory: false),
+            doubleDashArg(mandatory: false),
             newMandatoryPosArgParser(\.target, parseWorkspaceName, placeholder: "<workspace>"),
         ],
     )

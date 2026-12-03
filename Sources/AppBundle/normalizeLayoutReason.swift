@@ -23,7 +23,7 @@ private func validateProvisionalFloats() async throws {
             continue
         }
         let (type, isAxReady) = try await window.macApp.getAxUiElementWindowTypeAndReadiness(
-            window.windowId, try await getWindowLevel(for: window.windowId, .cancellable), .cancellable)
+            window.windowId, try await window.macApp.getWindowLevel(window.windowId, .cancellable), .cancellable)
         if !isAxReady {
             if now > deadline {
                 window.provisionalFloatDeadline = nil
@@ -43,7 +43,7 @@ private func validateProvisionalFloats() async throws {
     for node in macosPopupWindowsContainer.children {
         let popup = (node as! MacWindow)
         if popup.isExplicitlyUnmanaged { continue }
-        let windowLevel = try await getWindowLevel(for: popup.windowId, .cancellable)
+        let windowLevel = try await popup.getWindowLevel(.cancellable)
         if try await popup.isWindowHeuristic(windowLevel, .cancellable) {
             focusLog("[validate-popups] reclassifying popup → window: id=\(popup.windowId) app=\(popup.app.name ?? "?") bundle=\(popup.app.rawAppBundleId ?? "?") → ws '\(globalFocus.workspace.name)'")
             try await popup.relayoutWindow(on: globalFocus.workspace, .cancellable)

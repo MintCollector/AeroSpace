@@ -9,7 +9,7 @@ import Common
 @TaskLocal var knownRuleTitle: KnownWindowTitle? = nil
 
 struct KnownWindowTitle: Sendable {
-    let windowId: UInt32
+    let windowId: OpaqueWindowId
     let title: String
 }
 
@@ -219,7 +219,7 @@ func recheckWindowRules(_ windows: [Window]) async -> Bool {
     guard config.hasRecheckRules else { return false }
     var ranAny = false
     var monitorValuesByWorkspace: [String: [String]] = [:]
-    for window in windows.sorted(by: { $0.windowId < $1.windowId }) {
+    for window in windows.sorted(by: { $0.windowId.rawId < $1.windowId.rawId }) {
         let key = window.nodeWorkspace?.name ?? ""
         let monitorValues = monitorValuesByWorkspace[key] ?? ruleMonitorValues(window.nodeWorkspace)
         monitorValuesByWorkspace[key] = monitorValues
@@ -242,7 +242,7 @@ private let titleRecheckInterval: Duration = .milliseconds(250)
 /// A title-changed notification. Most end at the in-memory check here; only one that makes a rule
 /// fire starts a refresh, whose check pass runs the rules in a session with a layout after it.
 @MainActor
-func windowTitleChanged(windowId: UInt32, title: String) async {
+func windowTitleChanged(windowId: OpaqueWindowId, title: String) async {
     guard let window = Window.get(byId: windowId), recordTitleEvent(window, title) else { return }
     guard TrayMenuModel.shared.isEnabled, config.hasRecheckRules else { return }
     switch await checkRuleRecheck(window, monitorValues: ruleMonitorValues(window.nodeWorkspace)) {
@@ -267,9 +267,12 @@ private func scheduleTitleRecheck() {
 /// kAXTitleChangedNotification, on the app's AX thread
 func titleChangedObs(_: AXObserver, _ element: AXUIElement, _: CFString, _: UnsafeMutableRawPointer?) {
     // Rules see the window's title, not the titles of the elements inside it
-    guard element.get(Ax.roleAttr) == kAXWindowRole, let windowId = element.containingWindowId() else { return }
+    guard element.get(Ax.roleAttr) == kAXWindowRole, let nativeWindowId = element.containingNativeWindowId() else { return }
+    var pid: pid_t = 0
+    guard unsafe AXUIElementGetPid(element, &pid) == .success else { return }
     let title = element.get(Ax.titleAttr) ?? ""
     Task.startUnstructured { @MainActor in
+        guard let windowId = MacApp.allAppsMap[pid]?.opaqueWindowId(of: nativeWindowId) else { return }
         await windowTitleChanged(windowId: windowId, title: title)
     }
 }

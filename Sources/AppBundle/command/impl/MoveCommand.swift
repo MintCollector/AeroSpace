@@ -22,19 +22,20 @@ struct MoveCommand: Command {
         switch currentWindow.windowParentCases {
             case nil: result = .fail
             case .tilingContainer(let parent):
-                guard let indexOfCurrent = currentWindow.ownIndex else { return .fail(io.err(bugPrompt())) }
-                let indexOfSiblingTarget = indexOfCurrent + direction.focusOffset
-                if parent.orientation == direction.orientation && parent.children.indices.contains(indexOfSiblingTarget) {
-                    switch parent.children[indexOfSiblingTarget].tilingTreeNodeCasesOrDie() {
+                guard let indexOfCurrent = currentWindow.ownIndex(in: .all) else { return .fail(io.err(bugPrompt())) }
+                if parent.orientation == direction.orientation,
+                   let siblingIndex = parent.inhabitedSiblingIndex(of: indexOfCurrent, in: direction)
+                {
+                    switch parent.children[siblingIndex].tilingTreeNodeCasesOrDie().resolvedThroughMustBeFlattenedRecursive() {
                         case .tilingContainer(let topLevelSiblingTargetContainer):
                             result = deepMoveIn(window: currentWindow, into: topLevelSiblingTargetContainer, moveDirection: direction, io)
                         case .window: // "swap windows"
                             let prevBinding = currentWindow.unbindFromParent()
-                            currentWindow.bind(to: parent, adaptiveWeight: prevBinding.adaptiveWeight, index: indexOfSiblingTarget)
+                            currentWindow.bind(to: parent, adaptiveWeight: prevBinding.adaptiveWeight, index: siblingIndex)
                             result = .succ
                     }
                 } else {
-                    let outOfLevelTarget = currentWindow.closestParent(hasChildrenInDirection: direction, withLayout: nil)
+                    let outOfLevelTarget = currentWindow.closestParent(hasInhabitedChildrenInDirection: direction, withLayout: nil)
                     if config.enableNormalizationBinaryTree, outOfLevelTarget == nil {
                         // Binary-tree normalization makes "move out" at the workspace edge futile: it
                         // re-nests the window immediately, so it can never bubble up to the root edge
@@ -86,8 +87,8 @@ struct MoveCommand: Command {
 
             if monitors.indices.contains(index) {
                 let moveNodeToMonitorArgs = MoveNodeToMonitorCmdArgs(target: .direction(direction))
-                    .copy(\.windowId, window.windowId)
-                    .copy(\.focusFollowsWindow, globalFocus.windowOrNil == window)
+                    .with(\.windowId, window.windowId)
+                    .with(\.focusFollowsWindow, globalFocus.windowOrNil == window)
 
                 return MoveNodeToMonitorCommand(args: moveNodeToMonitorArgs).run(env, io)
             } else {
@@ -123,11 +124,15 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
     _ args: MoveCmdArgs,
     _ env: CmdEnv,
 ) -> BinaryExitCode {
-    let innerMostTilingContainer = window.parents.first(where: {
+    let proposedSibling = window.parents.first(where: { proposedSibling in
         // workspace-sections: a window moves out of its section only to the next section
-        if ($0 as? TilingContainer)?.section != nil { return true }
-        return switch $0.parent?.cases {
-            case .tilingContainer(let parent): parent.orientation == direction.orientation
+        if (proposedSibling as? TilingContainer)?.section != nil { return true }
+        return switch proposedSibling.parent?.cases {
+            case .tilingContainer(let proposedParent):
+                switch proposedParent.lifeStatus {
+                    case .alive: proposedParent.orientation == direction.orientation
+                    case .mustBeFlattened, .deadOrInvisible: false
+                }
             // Stop searching: we have hit the workspace
             case nil, .workspace: true
             // Impossible: tilingContainer's parent can only be a workspace or tilingContainer
@@ -140,15 +145,15 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
                  .macosPopupWindowsContainer: true
         }
     }) as? TilingContainer
-    guard let innerMostTilingContainer else { return .fail(io.err(bugPrompt())) } // Impossible
-    if innerMostTilingContainer.section != nil {
-        return moveOutOfSection(window, innerMostTilingContainer, direction, io, args, env)
+    guard let proposedSibling else { return .fail(io.err(bugPrompt())) } // Impossible
+    if proposedSibling.section != nil {
+        return moveOutOfSection(window, proposedSibling, direction, io, args, env)
     }
-    switch innerMostTilingContainer.tilingContainerParentCases {
+    switch proposedSibling.tilingContainerParentCases {
         case .unbound: return .fail
         case .tilingContainer(let parent):
             check(parent.orientation == direction.orientation)
-            guard let ownIndex = innerMostTilingContainer.ownIndex else { return .fail(io.err(bugPrompt())) }
+            guard let ownIndex = proposedSibling.ownIndex(in: .all) else { return .fail(io.err(bugPrompt())) }
             window.bind(to: parent, adaptiveWeight: WEIGHT_AUTO, index: ownIndex + direction.insertionOffset)
             return .succ
         case .workspace(let parent):
@@ -261,8 +266,7 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
         case .tilingContainer(let deepTarget):
             window.bind(to: deepTarget, adaptiveWeight: WEIGHT_AUTO, index: 0)
         case .window(let deepTarget):
-            guard let parent = deepTarget.parent as? TilingContainer else { return .fail(io.err(bugPrompt())) }
-            guard let deepTargetIndex = deepTarget.ownIndex else { return .fail(io.err(bugPrompt())) }
+            guard let (parent, deepTargetIndex) = deepTarget.nearestAliveTilingParent() else { return .fail(io.err(bugPrompt())) }
             window.bind(to: parent, adaptiveWeight: WEIGHT_AUTO, index: deepTargetIndex + 1)
     }
     return .succ
@@ -272,15 +276,21 @@ extension TilingTreeNodeCases {
     @MainActor fileprivate func findDeepMoveInTargetRecursive(_ orientation: Orientation) -> TilingTreeNodeCases {
         switch self {
             case .window:
-                return self
-            case .tilingContainer(let container) where container.orientation == orientation:
-                return .tilingContainer(container)
+                self
             case .tilingContainer(let container):
-                return container.layout == .tabs
-                    ? .tilingContainer(container)
-                    : container.mostRecentChild.orDie("Empty containers must be detached during normalization")
-                        .tilingTreeNodeCasesOrDie()
-                        .findDeepMoveInTargetRecursive(orientation)
+                switch container.lifeStatus {
+                    case .alive where container.orientation == orientation:
+                        .tilingContainer(container)
+                    // A tabs container takes the window as one more tab
+                    case .alive where container.layout == .tabs:
+                        .tilingContainer(container)
+                    case .alive, .mustBeFlattened:
+                        container.mostRecentInhabitedChild.orDie("Inhabited containers must have at least one inhabited child")
+                            .tilingTreeNodeCasesOrDie()
+                            .findDeepMoveInTargetRecursive(orientation)
+                    case .deadOrInvisible:
+                        die("Tombstone containers are skipped by the callers")
+                }
         }
     }
 }

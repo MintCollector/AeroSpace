@@ -1,4 +1,5 @@
 import AppKit
+import Common
 
 extension Workspace {
     /// Where layoutWorkspace would put each tiled window, without touching AX, weights or caches.
@@ -10,8 +11,8 @@ extension Workspace {
     /// window hides another. aero-helper's overview draws workspaces this way.
     /// Floating windows are not included; see `Window.floatingRestoreRect`.
     @MainActor
-    func previewLayoutRects(asTiles: Bool = false) -> [UInt32: Rect] {
-        var result: [UInt32: Rect] = [:]
+    func previewLayoutRects(asTiles: Bool = false) -> [OpaqueWindowId: Rect] {
+        var result: [OpaqueWindowId: Rect] = [:]
         if isEffectivelyEmpty { return result }
         let rect = workspaceMonitorInfo.visibleRectPaddedByOuterGaps(forWorkspace: name)
         let context = LayoutContext(self, asTiles: asTiles)
@@ -24,7 +25,7 @@ extension Workspace {
 extension TreeNode {
     @MainActor
     fileprivate func preview(_ point: CGPoint, width: CGFloat, height: CGFloat, virtual: Rect,
-                             _ context: LayoutContext, into result: inout [UInt32: Rect])
+                             _ context: LayoutContext, into result: inout [OpaqueWindowId: Rect])
     {
         switch nodeCases {
             case .window(let window):

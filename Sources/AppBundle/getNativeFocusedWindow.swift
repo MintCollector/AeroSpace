@@ -42,6 +42,6 @@ func readNativeFocus(_ cm: CancellationMode) async throws -> NativeFocusRead {
     let window = try await MacApp.getOrRegister(front)?.getFocusedWindow(cm)
     let nowFront = NSWorkspace.shared.frontmostApplication
     if nowFront?.processIdentifier == front.processIdentifier { return .current(window) }
-    focusLog("[focus-cache] stale read dropped: window \(window.map { String($0.windowId) } ?? "nil") (app: \(front.localizedName ?? "?")) answered after \(nowFront?.localizedName ?? "nil") took the front")
+    focusLog("[focus-cache] stale read dropped: window \(window?.windowId.description ?? "nil") (app: \(front.localizedName ?? "?")) answered after \(nowFront?.localizedName ?? "nil") took the front")
     return .stale
 }

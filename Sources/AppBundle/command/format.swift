@@ -51,8 +51,8 @@ struct WindowWithPrefetchedTitle {
     /// - title: snapshot title (Screen Recording granted) → else AX `window.title`.
     /// - rect: cached `lastAppliedLayoutPhysicalRect` (logical; correct for tiled windows incl.
     ///   ones on hidden workspaces parked off-screen) → else snapshot bounds → else AX `getAxRect()`.
-    static func resolveWindow(_ window: Window, fromSnapshot snap: [UInt32: CgWindowInfo]) async throws -> Self {
-        let info = snap[window.windowId]
+    @MainActor static func resolveWindow(_ window: Window, fromSnapshot snap: [UInt32: CgWindowInfo]) async throws -> Self {
+        let info = snap[window: window]
         let title: String? = if let snapTitle = info?.title { snapTitle } else { try await window.getTitle(.cancellable) }
         let rect: Rect? = if let cached = window.lastAppliedLayoutPhysicalRect {
             cached
@@ -177,6 +177,7 @@ enum Primitive: Encodable {
     }
 
     public static func int(_ int: UInt32) -> Self { .int(Int64(exactly: int).orDie()) }
+    public static func int(_ int: UInt64) -> Self { .int(Int64(exactly: int).orDie()) }
     public static func int(_ int: Int32) -> Self { .int(Int64(exactly: int).orDie()) }
     public static func int(_ int: Int) -> Self { .int(Int64(exactly: int).orDie()) }
 }
@@ -208,7 +209,7 @@ extension FormatVar {
         switch (obj, self) {
             case (.window(let w), .window(let f)):
                 return switch f {
-                    case .windowId: .success(.int(w.window.windowId))
+                    case .windowId: .success(.int(w.window.windowId.rawId))
                     case .windowIsFullscreen: .success(.bool(w.window.isFullscreen))
                     case .windowTitle: .success(.string(w.title.orDie("Title wasn't prefetched")))
                     case .windowLayout, .windowParentContainerLayout: toLayoutResult(w: w.window)
@@ -217,7 +218,7 @@ extension FormatVar {
                     case .windowY: .success(.int(w.rect.map { Int($0.topLeftY) } ?? 0))
                     case .windowWidth: .success(.int(w.rect.map { Int($0.width) } ?? 0))
                     case .windowHeight: .success(.int(w.rect.map { Int($0.height) } ?? 0))
-                    case .windowTreeIndex: .success(.int(w.window.ownIndex ?? 0))
+                    case .windowTreeIndex: .success(.int(w.window.ownIndex(in: .all) ?? 0))
                     case .windowSection: .success(.string(w.window.sectionName ?? ""))
                 }
             case (.workspace(let w), .workspace(let f)):

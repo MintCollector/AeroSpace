@@ -57,7 +57,7 @@ struct WindowExpectation {
 /// AX windowCreated, before tree registration: shield a window that MAY be expected from focus
 /// stealing. Doesn't consume. The title isn't known yet and the window may turn out to be a popup;
 /// detection (takeWindowExpectation) decides. `--focus` expectations want the window focused, so they don't shield.
-@MainActor func preArmWindowExpectations(windowId: UInt32, pid: pid_t, appBundleId: String?, appName: String?, now: Date = Date()) -> Bool {
+@MainActor func preArmWindowExpectations(windowId: OpaqueWindowId, pid: pid_t, appBundleId: String?, appName: String?, now: Date = Date()) -> Bool {
     dropExpiredWindowExpectations(now)
     guard noFocusSuppression[windowId] == nil else { return false }
     let mayMatch = pendingWindowExpectations.contains { expectation in

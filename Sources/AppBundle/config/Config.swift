@@ -44,7 +44,7 @@ enum MaxWindowWidth: Equatable {
     }
 }
 
-struct Config: ConvenienceMutable {
+struct Config: Withable {
     var configVersion: ConfigVersion = ._1
     var _afterLoginCommand: [any Command] = []
     var afterStartupCommand: Shell<any Command> = .empty
@@ -88,11 +88,11 @@ struct Config: ConvenienceMutable {
     var onModeChanged: Shell<any Command> = .empty
 }
 
-struct FocusFollowsMouse: ConvenienceMutable {
+struct FocusFollowsMouse: Withable {
     var enabled: Bool = false
 }
 
-struct OverviewConfig: ConvenienceMutable {
+struct OverviewConfig: Withable {
     /// `nil` disables the feature. That's the default. AeroSpace doesn't show anything unless asked to
     var holdModifier: NSEvent.ModifierFlags? = nil
     var holdDelayMs: Int = 500

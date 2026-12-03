@@ -171,7 +171,7 @@ extension TilingContainer {
     /// side-by-side row, so its windows join the row instead
     @MainActor fileprivate func dissolve(_ section: TilingContainer) {
         section.section = nil
-        guard section.orientation == orientation, section.layout == layout, let index = section.ownIndex else { return }
+        guard section.orientation == orientation, section.layout == layout, let index = section.ownIndex(in: .all) else { return }
         for (offset, child) in section.children.enumerated() {
             let binding = child.unbindFromParent()
             child.bind(to: self, adaptiveWeight: binding.adaptiveWeight, index: index + offset)

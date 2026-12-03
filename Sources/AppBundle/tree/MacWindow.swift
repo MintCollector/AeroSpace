@@ -5,24 +5,30 @@ final class MacWindow: Window {
     let macApp: MacApp
     var isSticky: Bool = false
 
-    @MainActor
-    private init(_ id: UInt32, _ actor: MacApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {
+    @MainActor private init(
+        _ id: OpaqueWindowId,
+        _ actor: MacApp,
+        lastFloatingSize: CGSize?,
+        parent: NonLeafTreeNodeObject,
+        adaptiveWeight: CGFloat,
+        index: Int,
+    ) {
         self.macApp = actor
         super.init(id: id, actor, lastFloatingSize: lastFloatingSize, parent: parent, adaptiveWeight: adaptiveWeight, index: index)
     }
 
-    @MainActor static var allWindowsMap: [UInt32: MacWindow] = [:]
+    @MainActor static var allWindowsMap: [OpaqueWindowId: MacWindow] = [:]
     @MainActor static var allWindows: [MacWindow] { Array(allWindowsMap.values) }
 
     @MainActor
     @discardableResult
-    static func getOrRegister(windowId: UInt32, macApp: MacApp) async throws -> MacWindow {
+    static func getOrRegister(windowId: OpaqueWindowId, macApp: MacApp) async throws -> MacWindow {
         if let existing = allWindowsMap[windowId] { return existing }
         let rect = try await macApp.getAxRect(windowId, .cancellable)
         let workspace = isStartup
             ? (rect?.center.monitorApproximation ?? mainMonitorInfo).visibleWorkspace
             : globalFocus.workspace
-        let (windowType, isAxReady) = try await macApp.getAxUiElementWindowTypeAndReadiness(windowId, try await getWindowLevel(for: windowId, .cancellable), .cancellable)
+        let (windowType, isAxReady) = try await macApp.getAxUiElementWindowTypeAndReadiness(windowId, try await macApp.getWindowLevel(windowId, .cancellable), .cancellable)
 
         // atomic synchronous section
         if let existing = allWindowsMap[windowId] { return existing }
@@ -76,6 +82,10 @@ final class MacWindow: Window {
 
     func dumpAxInfo(_ cm: CancellationMode) async throws -> [String: Json] {
         try await macApp.dumpWindowAxInfo(windowId: windowId, cm)
+    }
+
+    @MainActor func getWindowLevel(_ cm: CancellationMode) async throws -> MacOsWindowLevel? {
+        try await macApp.getWindowLevel(windowId, cm)
     }
 
     func setNativeFullscreen(_ value: Bool) {
@@ -149,6 +159,8 @@ final class MacWindow: Window {
         macApp.nativeFocus(windowId)
     }
 
+    @MainActor override var nativeWindowId: UInt32? { macApp.nativeWindowId(of: windowId) }
+
     @MainActor override func nativeRaise() {
         macApp.nativeRaise(windowId)
     }
@@ -183,7 +195,7 @@ extension Window {
             data = unbindAndGetBindingDataForNewTilingWindow(workspace, window: self, autoTile: autoTile)
         } else {
             let macWindow = self.asMacWindow()
-            let windowType = try await macWindow.macApp.getAxUiElementWindowType(macWindow.windowId, try await getWindowLevel(for: macWindow.windowId, cm), cm)
+            let windowType = try await macWindow.macApp.getAxUiElementWindowType(macWindow.windowId, try await macWindow.macApp.getWindowLevel(macWindow.windowId, cm), cm)
             data = unbindAndGetBindingDataForNewWindow(windowType, workspace, window: self)
         }
         bind(to: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)

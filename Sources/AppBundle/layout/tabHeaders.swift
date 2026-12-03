@@ -1,4 +1,5 @@
 import AppKit
+import Common
 import Foundation
 
 enum TabHeaderMetrics {
@@ -88,7 +89,7 @@ final class TabHeaderTitleCache {
         let updatedAt: Date
     }
 
-    private var titles: [UInt32: Entry] = [:]
+    private var titles: [OpaqueWindowId: Entry] = [:]
     private let ttl: TimeInterval = 1
 
     private init() {}
@@ -113,11 +114,11 @@ final class TabHeaderTitleCache {
         return resolved
     }
 
-    func cachedTitle(for windowId: UInt32) -> String? {
+    func cachedTitle(for windowId: OpaqueWindowId) -> String? {
         titles[windowId]?.title
     }
 
-    func invalidate(windowId: UInt32) {
+    func invalidate(windowId: OpaqueWindowId) {
         titles.removeValue(forKey: windowId)
     }
 

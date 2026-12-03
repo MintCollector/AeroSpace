@@ -106,12 +106,12 @@ struct ListTreeCommand: Command {
 /// array. aero-helper reads `focused-window-id` here instead of a separate `list-windows --focused`
 /// query, so the hot poll is a single request.
 private struct JsonTreeRoot: Encodable {
-    let focusedWindowId: UInt32?
+    let focusedWindowId: OpaqueWindowId?
     let monitors: [JsonTreeNode]
 
     func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: DynKey.self)
-        try c.encode(focusedWindowId.map { Int64($0) }, forKey: DynKey("focused-window-id"))
+        try c.encode(focusedWindowId.map { Int64($0.rawId) }, forKey: DynKey("focused-window-id"))
         try c.encode(monitors, forKey: DynKey("monitors"))
     }
 }

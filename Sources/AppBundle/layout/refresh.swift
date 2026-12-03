@@ -116,13 +116,8 @@ enum RunSessionGuard: Sendable {
         command is EnableCommand ? .forceRun : .isServerEnabled
     }
     @MainActor
-    static func checkServerIsEnabledOrDie(
-        file: StaticString = #fileID,
-        line: Int = #line,
-        column: Int = #column,
-        function: String = #function,
-    ) -> Self {
-        .isServerEnabled ?? dieT("server is disabled", file: file, line: line, column: column, function: function)
+    static func checkServerIsEnabledOrDie(fileId: MyFileId = #myFileId) -> Self {
+        .isServerEnabled ?? dieT("server is disabled", fileId: fileId)
     }
 }
 
@@ -141,11 +136,13 @@ func refreshModel_nonCancellable() async {
 @MainActor
 private func refresh() async throws {
     // Garbage collect terminated apps and windows before working with all windows
-    let mapping = try await MacApp.refreshAllAndGetAliveWindowIds(frontmostAppBundleId: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
-    let aliveWindowIds = mapping.values.flatMap { $0 }.toSet()
+    let mapping = try await MacApp
+        .refreshAllAndGetAliveWindowIds(frontmostAppBundleId: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
+    let aliveWindowIds = mapping.values.flatMap(\.keys).toSet()
 
     for window in MacWindow.allWindows {
         if !aliveWindowIds.contains(window.windowId) {
+            window.lifeStatus = .dead
             window.garbageCollect(skipClosedWindowsCache: false)
         }
     }
@@ -154,9 +151,14 @@ private func refresh() async throws {
     // dictionary key order. The cache-restore path overrides this when it has a record. The sort is
     // global across all apps because a workspace's windows interleave by screen position, not by app.
     let cgSnapshot = readCgWindowSnapshot()
-    let toRegister = mapping.flatMap { app, windowIds in windowIds.map { (app: app, windowId: $0) } }
-    for entry in sortedForRegistration(toRegister, rectOf: { cgSnapshot[$0.windowId]?.rect }) {
-        try await MacWindow.getOrRegister(windowId: entry.windowId, macApp: entry.app)
+    let toRegister = mapping.flatMap { app, windows in
+        windows.map { (app: app, windowId: $0.key, lifeStatus: $0.value) }
+    }
+    let rectOf: (_ entry: (app: MacApp, windowId: OpaqueWindowId, lifeStatus: WindowLifeStatus)) -> Rect? = { entry in
+        entry.app.nativeWindowId(of: entry.windowId).flatMap { cgSnapshot[$0]?.rect }
+    }
+    for entry in sortedForRegistration(toRegister, rectOf: rectOf) {
+        try await MacWindow.getOrRegister(windowId: entry.windowId, macApp: entry.app).lifeStatus = entry.lifeStatus
     }
 
     // Garbage collect workspaces after apps, because workspaces contain apps.
@@ -171,24 +173,26 @@ func refreshObs(_: AXObserver, _ element: AXUIElement, notif: CFString, _: Unsaf
     // round-trip can take hundreds of ms against a busy app).
     let isWindowCreated = notif == kAXWindowCreatedNotification
     let isFocusChange = notif == kAXFocusedWindowChangedNotification
-    let eventWindowId: UInt32? = (isWindowCreated || isFocusChange) ? element.containingWindowId() : nil
+    let eventWindowId: UInt32? = (isWindowCreated || isFocusChange) ? element.containingNativeWindowId() : nil
     var elementPid: pid_t = 0
     // Not `isWindowCreated && unsafe ...`: `unsafe` may not appear to the right of a
     // non-assignment operator. The `if` keeps the AX call short-circuited all the same.
     var havePid = false
-    if isWindowCreated {
+    if eventWindowId != nil {
         havePid = unsafe AXUIElementGetPid(element, &elementPid) == .success
     }
     Task.startUnstructured { @MainActor in
         if !TrayMenuModel.shared.isEnabled { return }
-        if let eventWindowId {
-            if isWindowCreated, havePid {
+        // AX notifications come from the subscriptions of a registered app, so its MacApp is there
+        if let eventWindowId, havePid, let macApp = MacApp.allAppsMap[elementPid] {
+            if isWindowCreated {
                 // Shield the window against focus stealing before the (slow) tree registration.
-                let app = NSRunningApplication(processIdentifier: elementPid)
-                _ = preArmWindowExpectations(windowId: eventWindowId, pid: elementPid, appBundleId: app?.bundleIdentifier, appName: app?.localizedName)
-                preArmNoFocusSuppression(windowId: eventWindowId, pid: elementPid, appBundleId: app?.bundleIdentifier, appName: app?.localizedName)
-            } else if isFocusChange {
-                fastBounceNoFocusSuppression(windowId: eventWindowId, pid: nil)
+                let windowId = macApp.getOrRegisterOpaqueWindowId(eventWindowId)
+                let app = macApp.nsApp
+                _ = preArmWindowExpectations(windowId: windowId, pid: elementPid, appBundleId: app.bundleIdentifier, appName: app.localizedName)
+                preArmNoFocusSuppression(windowId: windowId, pid: elementPid, appBundleId: app.bundleIdentifier, appName: app.localizedName)
+            } else if isFocusChange, let windowId = macApp.opaqueWindowId(of: eventWindowId) {
+                fastBounceNoFocusSuppression(windowId: windowId, pid: nil)
             }
         }
         scheduleCancellableCompleteRefreshSession(.ax(notif))
