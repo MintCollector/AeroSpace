@@ -59,7 +59,9 @@ extension Workspace {
     @MainActor var isVisible: Bool { (parent as? WorkspacesContainer)?.visibleWorkspaceNameOrStale == self.name }
 
     @MainActor var workspaceMonitorInfo: MonitorInfo { // todo revisit this API (rename)
-        return nodeMonitorInfo.orDie() // todo
+        // nil once garbage-collected: commands and the server run concurrently, so code that holds a workspace across
+        // an await may see it unbound. It is empty then, so any monitor will do
+        nodeMonitorInfo ?? mainMonitorInfo
     }
 
     @MainActor var forceAssignedMonitorInfo: MonitorInfo? {
