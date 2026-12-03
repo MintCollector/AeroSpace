@@ -6,6 +6,10 @@ JSON file. The fakes mimic the semantics keep-windows relies on: a move appends 
 root container, an empty hidden workspace is garbage-collected, a new workspace lives on its forced
 monitor or the main one, `workspace X` shows X on its monitor, and move-workspace-to-monitor makes
 the workspace the target monitor's active one, leaving a stub on its previous monitor.
+
+The state keeps windows by macOS's number. AeroSpace's own ids (`window-id`, what `--window-id`
+takes) are `aerospace_ids`, renumbered by a restart; an AeroSpace older than its own ids (`legacy`)
+has only `window-id`, which is macOS's number.
 """
 import copy
 import json
@@ -52,6 +56,15 @@ def where(s, wid):
     return next((n for n, w in s["workspaces"].items() if wid in w["windows"]), None)
 
 
+def aerospace_id(s, wid):
+    return s.get("aerospace_ids", {}).get(str(wid), wid)
+
+
+def native(s, aid):
+    """The window `--window-id <aid>` names"""
+    return next((int(wid) for wid, a in s.get("aerospace_ids", {}).items() if a == aid), aid)
+
+
 def show(s, ws):
     w = ensure(s, ws)
     s["visible"][str(w["monitor"])] = ws
@@ -79,17 +92,19 @@ def fake_aerospace(args):
             wss = [{"workspace": name, "workspace-root-container-layout": w["root"],
                     "workspace-is-visible": s["visible"].get(str(m)) == name,
                     "workspace-is-focused": s["focused_workspace"] == name,
-                    "windows": [{"window-id": wid, "app-name": "app",
+                    "windows": [{"window-id": aerospace_id(s, wid), "app-name": "app",
                                  "window-layout": "floating" if wid in s["floating"] else w["root"],
-                                 "window-section": section_of(s, wid)}
+                                 "window-section": section_of(s, wid),
+                                 **({} if s.get("legacy") else {"window-id-native": wid})}
                                 for wid in tree_order(s, w)]}
                    for name, w in s["workspaces"].items() if w["monitor"] == m]
             monitors.append({"monitor-id": m, "workspaces": wss})
-        print(json.dumps({"focused-window-id": s["focused_window"], "monitors": monitors}))
+        focused = None if s["focused_window"] is None else aerospace_id(s, s["focused_window"])
+        print(json.dumps({"focused-window-id": focused, "monitors": monitors}))
         return 0
     log("aerospace", *args)
     if args[:2] == ["move-node-to-workspace", "--window-id"]:
-        wid, ws = int(args[2]), args[3]
+        wid, ws = native(s, int(args[2])), args[3]
         section = args[5] if args[4:5] == ["--section"] else None
         src = where(s, wid)
         if src == ws and section in (None, section_of(s, wid)):
@@ -100,7 +115,7 @@ def fake_aerospace(args):
         s["workspaces"][src]["windows"].remove(wid)
         ensure(s, ws)["windows"].append(wid)
     elif args[:2] == ["move-node-to-section", "--window-id"]:
-        wid, section = int(args[2]), args[3]
+        wid, section = native(s, int(args[2])), args[3]
         ws = where(s, wid)
         s.setdefault("sections", {})[str(wid)] = section
         s["workspaces"][ws]["windows"].remove(wid)
@@ -114,7 +129,7 @@ def fake_aerospace(args):
         # As in AeroSpace: a bare tiles|accordion keeps the orientation, and with sections each section keeps its own
         w["root"] = w["root"].split("_")[0] + "_" + args[4].split("_")[-1] if sectioned or "_" not in args[4] else args[4]
     elif args[:2] == ["layout", "--window-id"] and args[3] == "floating":
-        s["floating"].append(int(args[2]))
+        s["floating"].append(native(s, int(args[2])))
     elif args[:2] == ["move-workspace-to-monitor", "--workspace"]:
         ws, m = args[2], int(args[3])
         w = ensure(s, ws)
@@ -135,7 +150,7 @@ def fake_aerospace(args):
         show(s, args[1])
         s["focused_window"] = (s["workspaces"][args[1]]["windows"] or [None])[-1]
     elif args[:2] == ["focus", "--window-id"]:
-        wid = int(args[2])
+        wid = native(s, int(args[2]))
         show(s, where(s, wid))
         s["focused_window"] = wid
     else:
@@ -247,6 +262,10 @@ def restart(s, scramble=None):
     s["workspaces"]["2"] = {"monitor": 1, "root": "h_tiles", "windows": []}
     gc(s)
     s["focused_window"] = None
+    # AeroSpace numbers its windows afresh, in detection order
+    s.pop("legacy", None)
+    natives = sorted(wid for w in s["workspaces"].values() for wid in w["windows"])
+    s["aerospace_ids"] = {str(wid): i for i, wid in enumerate(reversed(natives), start=1)}
     if scramble:
         scramble(s)
     return s
@@ -373,6 +392,31 @@ def test_dry_run(root):
     return problems + differences(env, BASE)[0] + exit_ok(code, out)
 
 
+def test_from_legacy(root):
+    # The deploy that brings AeroSpace's own ids: the old AeroSpace saves macOS's numbers as window-id
+    s = copy.deepcopy(BASE)
+    s["legacy"] = True
+    env = Env(root, s)
+    env.run("save")
+    env.put(restart(s))
+    code, out = env.run("restore")
+    return differences(env, BASE)[0] + exit_ok(code, out)
+
+
+def test_twice(root):
+    # Ids renumbered by each restart: a second save / restart / restore still finds every window
+    env = Env(root, BASE)
+    env.run("save")
+    env.put(restart(BASE))
+    env.run("restore")
+    env.run("save")
+    again = restart(env.get())
+    again["aerospace_ids"] = {wid: 100 + i for wid, i in again["aerospace_ids"].items()}
+    env.put(again)
+    code, out = env.run("restore")
+    return differences(env, BASE)[0] + exit_ok(code, out)
+
+
 def test_sections(root):
     s = copy.deepcopy(BASE)
     s["sections"] = {"20100": "main", "27623": "main", "28169": "left", "29014": "right",
@@ -390,6 +434,8 @@ TESTS = [
     ("restart: everything back (order, layouts, floating, monitors, labels, visible, focus)", test_restart),
     ("a window already there out of order goes back in order", test_out_of_order),
     ("closed windows are reported, their emptied workspace's label left alone", test_window_gone),
+    ("saved by an AeroSpace without its own ids, restored by one with them", test_from_legacy),
+    ("a second restart, with ids renumbered again", test_twice),
     ("restore without a snapshot does nothing", test_nothing_saved),
     ("a stale snapshot needs --force", test_stale_snapshot),
     ("dry run: prints the moves and labels, changes nothing, keeps the snapshot", test_dry_run),

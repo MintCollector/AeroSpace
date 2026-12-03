@@ -14,8 +14,10 @@ and clears the label of each Claude session workspace (CC<N>) it sees empty.
                                       puts back whatever moved. A no-op when nothing did.
     keep-windows.py restore --dry-run prints what restore would change, changes nothing
 
-Nested containers come back flat: only each workspace's root layout is restored. Window ids
-survive a restart, so window labels and ties (aero-helper) need nothing.
+Nested containers come back flat: only each workspace's root layout is restored. AeroSpace numbers
+its windows afresh on every start (`window-id`), so the snapshot keeps macOS's number for each window
+(`window-id-native`), which survives, and restore finds each window's new id from it. An AeroSpace
+older than its own window ids has only `window-id`, which is macOS's number.
 """
 import json
 import os
@@ -52,35 +54,50 @@ def change(*args):
     return r.returncode == 0
 
 
+def native_id(w):
+    """macOS's number for a list-tree window: the key everything here uses, since it survives a restart"""
+    native = w.get("window-id-native")
+    return native if isinstance(native, int) else w["window-id"]
+
+
 class Tree:
-    """What `aerospace list-tree` says, indexed"""
+    """What `aerospace list-tree` says, indexed by macOS's window numbers"""
 
     def __init__(self, raw):
-        self.focused_window = raw["focused-window-id"]
+        self.focused_window = None
         self.focused_workspace = None
-        self.where = {}     # window id -> workspace
-        self.order = {}     # workspace -> window ids, in tree order
+        self.where = {}     # window -> workspace
+        self.order = {}     # workspace -> windows, in tree order
         self.roots = {}     # workspace -> root container layout
         self.monitor = {}   # workspace -> monitor id
         self.visible = {}   # monitor id -> workspace
-        self.section = {}   # window id -> its section ('' when in none)
+        self.section = {}   # window -> its section ('' when in none)
         self.floating = set()
+        self.aerospace_id = {}  # window -> AeroSpace's id for it in this run, what --window-id takes
         for monitor in raw["monitors"]:
             monitor_id = str(monitor["monitor-id"])  # str: it's a JSON key in the snapshot
             for ws in monitor["workspaces"]:
                 name = ws["workspace"]
                 self.roots[name] = ws["workspace-root-container-layout"]
                 self.monitor[name] = monitor_id
-                self.order[name] = [w["window-id"] for w in ws["windows"]]
+                self.order[name] = [native_id(w) for w in ws["windows"]]
                 for w in ws["windows"]:
-                    self.where[w["window-id"]] = name
-                    self.section[w["window-id"]] = w.get("window-section", "")
+                    wid = native_id(w)
+                    self.aerospace_id[wid] = w["window-id"]
+                    if w["window-id"] == raw["focused-window-id"]:
+                        self.focused_window = wid
+                    self.where[wid] = name
+                    self.section[wid] = w.get("window-section", "")
                     if w["window-layout"] == "floating":
-                        self.floating.add(w["window-id"])
+                        self.floating.add(wid)
                 if ws["workspace-is-visible"]:
                     self.visible[monitor_id] = name
                 if ws["workspace-is-focused"]:
                     self.focused_workspace = name
+
+    def arg(self, wid):
+        """`--window-id` for a window"""
+        return str(self.aerospace_id.get(wid, wid))
 
 
 def read_tree():
@@ -184,7 +201,7 @@ def put_back(snapshot, gone):
         # A move appends to the workspace's root container (or the window's section), so saved order rebuilds the tree order
         for wid, _ in ws["windows"]:
             if wid not in gone and tree.where.get(wid) != ws["name"]:
-                changed |= change("move-node-to-workspace", "--window-id", str(wid), ws["name"], *section_flag(ws, wid))
+                changed |= change("move-node-to-workspace", "--window-id", tree.arg(wid), ws["name"], *section_flag(ws, wid))
     tree = tree_now()
     for ws in snapshot["workspaces"]:
         # Already on its workspace, in another section
@@ -192,16 +209,16 @@ def put_back(snapshot, gone):
             section = ws.get("sections", {}).get(str(wid))
             if section and not floating and wid not in gone and tree.where.get(wid) == ws["name"] \
                     and tree.section.get(wid) != section:
-                changed |= change("move-node-to-section", "--window-id", str(wid), section)
+                changed |= change("move-node-to-section", "--window-id", tree.arg(wid), section)
     tree = tree_now()
     for ws in snapshot["workspaces"]:
         tiled = [wid for wid, floating in ws["windows"] if not floating and wid not in gone]
         if [wid for wid in tree.order.get(ws["name"], []) if wid in tiled] != tiled:
             # Some were already there, out of order: take them all out and back in order
             for wid in tiled:
-                change("move-node-to-workspace", "--window-id", str(wid), STAGING)
+                change("move-node-to-workspace", "--window-id", tree.arg(wid), STAGING)
             for wid in tiled:
-                change("move-node-to-workspace", "--window-id", str(wid), ws["name"], *section_flag(ws, wid))
+                change("move-node-to-workspace", "--window-id", tree.arg(wid), ws["name"], *section_flag(ws, wid))
             changed = True
     tree = tree_now()
     for ws in snapshot["workspaces"]:
@@ -211,7 +228,7 @@ def put_back(snapshot, gone):
             changed |= change("layout", "--workspace", name, "--root", root_kind(ws, ws["root"]))
         for wid, floating in ws["windows"]:
             if floating and wid not in gone and wid not in tree.floating:
-                changed |= change("layout", "--window-id", str(wid), "floating")
+                changed |= change("layout", "--window-id", tree.arg(wid), "floating")
         # A workspace not pinned by workspace-to-monitor-force-assignment comes back on the main monitor
         if name in tree.monitor and tree.monitor[name] != ws["monitor"]:
             changed |= change("move-workspace-to-monitor", "--workspace", name, ws["monitor"])
@@ -259,7 +276,7 @@ def put_focus_back(snapshot):
     window = snapshot["focused_window"]
     if window is not None and window in tree.where:
         if tree.focused_window != window:
-            change("focus", "--window-id", str(window))
+            change("focus", "--window-id", tree.arg(window))
     elif snapshot["focused_workspace"] and tree.focused_workspace != snapshot["focused_workspace"]:
         change("workspace", snapshot["focused_workspace"])
 
