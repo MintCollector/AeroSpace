@@ -8,7 +8,7 @@ struct ListTreeCommand: Command {
     // Field sets the helper's tree DTOs expect. Keys come from each FormatVar.rawValue.
     // Window app-* vars resolve against the window's app via expandFormatVar's (.window, .app) bridge.
     static let windowVars: [FormatVar] = [
-        .window(.windowId), .window(.windowTitle), .window(.windowIsFullscreen), .window(.windowLayout),
+        .window(.windowId), .window(.windowIdNative), .window(.windowTitle), .window(.windowIsFullscreen), .window(.windowLayout),
         .window(.windowX), .window(.windowY), .window(.windowWidth), .window(.windowHeight), .window(.windowSection),
         .app(.appName), .app(.appBundleId), .app(.appPid), .app(.appExecPath), .app(.appBundlePath),
     ]

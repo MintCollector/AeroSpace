@@ -240,33 +240,6 @@ enum Ax {
         key: kAXFocusedAttribute,
         getter: { $0 as? Bool },
     )
-    static let valueBoolAttr = ReadableAttrImpl<Bool>(
-        key: kAXValueAttribute,
-        getter: {
-            if let value = $0 as? Bool {
-                return value
-            }
-            if let value = $0 as? NSNumber {
-                return value.boolValue
-            }
-            if let value = $0 as? Int64 {
-                return value != 0
-            }
-            return nil
-        },
-    )
-    static let childrenAttr = ReadableAttrImpl<[any AxUiElementMock]>(
-        key: kAXChildrenAttribute,
-        getter: {
-            if let values = $0 as? [AnyObject] {
-                return values.map { castToAxUiElementMock($0) }
-            }
-            if let values = $0 as? NSArray {
-                return values.map { castToAxUiElementMock($0 as AnyObject) }
-            }
-            return nil
-        },
-    )
     static let isMainAttr = WritableAttrImpl<Bool>(
         key: kAXMainAttribute,
         getter: { $0 as? Bool },

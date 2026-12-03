@@ -24,6 +24,10 @@ is an array of monitors, each containing its workspaces, each containing its win
 workspaces are included, even empty ones. `focused-window-id` is the id of the currently focused
 window, or `null` when no window is focused.
 
+`window-id` is AeroSpace's own id for the window: it starts again from 1 when AeroSpace restarts.
+`window-id-native` is macOS's number for the window (`kCGWindowNumber` in `CGWindowListCopyWindowInfo`),
+for matching windows against macOS's window list.
+
 Each window also has `window-layout-x`, `window-layout-y`, `window-layout-width` and
 `window-layout-height`: where the window sits in its workspace's layout, relative to the top-left
 corner of the workspace's monitor. Unlike `window-x`/`window-y`, they are meaningful for windows on
