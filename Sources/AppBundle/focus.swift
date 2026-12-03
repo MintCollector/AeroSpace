@@ -181,6 +181,10 @@ extension Workspace {
     if onFocusChangedRecursionGuard { return }
     onFocusChangedRecursionGuard = true
     defer { onFocusChangedRecursionGuard = false }
+    if hasFocusChanged || hasFocusedMonitorChanged {
+        skipCallbackMoveMouse = readMouseFollowSuppressed()
+    }
+    defer { skipCallbackMoveMouse = false }
     if hasFocusChanged {
         _ = await onFocusChanged(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, focus)
     }
