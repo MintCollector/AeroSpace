@@ -30,4 +30,12 @@ final class WorkspaceTest: XCTestCase {
         updateTrayText()
         XCTAssertTrue(mainMonitorInfo.visibleWorkspace === globalFocus.workspace)
     }
+
+    func testHidingWindowsSkipsAWorkspaceGarbageCollectedMidLayout() async throws {
+        // layoutWorkspaces takes Workspace.all, then awaits while it hides windows. A refresh may garbage-collect one
+        // of the workspaces meanwhile: hiding its windows must not ask for its monitor
+        let garbage = Workspace.get(byName: "a")
+        Workspace.garbageCollectUnusedWorkspaces()
+        try await hideNonStickyWindows(of: [garbage], monitors: globalUnsortedMonitorInfos)
+    }
 }
