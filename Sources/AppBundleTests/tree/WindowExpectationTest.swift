@@ -36,7 +36,7 @@ final class WindowExpectationTest: XCTestCase {
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 10)
         let detected = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
 
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         assertEquals(detected.nodeWorkspace?.name, "X")
         assertEquals(focus.windowOrNil?.windowId, 1)
@@ -50,7 +50,7 @@ final class WindowExpectationTest: XCTestCase {
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 10)
         let detected = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
 
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         assertEquals(detected.nodeWorkspace?.name, "X")
     }
@@ -60,10 +60,10 @@ final class WindowExpectationTest: XCTestCase {
         config.onWindowDetected = [moveRule(to: "Y")]
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 10)
         let claimed = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
-        await tryOnWindowDetected(claimed)
+        await runOnWindowDetected(ifConventional: claimed)
         let next = TestWindow.new(id: 3, parent: workspace.rootTilingContainer)
 
-        await tryOnWindowDetected(next)
+        await runOnWindowDetected(ifConventional: next)
 
         assertEquals(claimed.nodeWorkspace?.name, "X")
         assertEquals(next.nodeWorkspace?.name, "Y")
@@ -79,7 +79,7 @@ final class WindowExpectationTest: XCTestCase {
         )
         let detected = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
 
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         assertEquals(detected.nodeWorkspace?.name, "Y")
         assertEquals(pendingWindowExpectations.count, 1)
@@ -90,10 +90,10 @@ final class WindowExpectationTest: XCTestCase {
         let matcher = LegacyWindowDetectedCallbackMatcher(appId: testAppId, windowTitleRegexSubstring: CaseInsensitiveRegex.new("PR #23").getOrDie())
         armWindowExpectation(matcher: matcher, commands: commands("move-node-to-workspace X"), timeout: 10)
         let inbox = TestWindow.new(id: 2, parent: workspace.rootTilingContainer, title: "inbox")
-        await tryOnWindowDetected(inbox)
+        await runOnWindowDetected(ifConventional: inbox)
         let pr = TestWindow.new(id: 3, parent: workspace.rootTilingContainer, title: "Fix — PR #23")
 
-        await tryOnWindowDetected(pr)
+        await runOnWindowDetected(ifConventional: pr)
 
         assertEquals(inbox.nodeWorkspace?.name, workspace.name)
         assertEquals(pr.nodeWorkspace?.name, "X")
@@ -105,10 +105,10 @@ final class WindowExpectationTest: XCTestCase {
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 10)
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace Z"), timeout: 10)
         let first = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
-        await tryOnWindowDetected(first)
+        await runOnWindowDetected(ifConventional: first)
         let second = TestWindow.new(id: 3, parent: workspace.rootTilingContainer)
 
-        await tryOnWindowDetected(second)
+        await runOnWindowDetected(ifConventional: second)
 
         assertEquals(first.nodeWorkspace?.name, "X")
         assertEquals(second.nodeWorkspace?.name, "Z")
@@ -220,7 +220,7 @@ final class WindowExpectationTest: XCTestCase {
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 10, takeFocus: true)
         let detected = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
 
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         assertEquals(detected.nodeWorkspace?.name, "X") // Placed by the expectation, not the rule
         assertEquals(focus.windowOrNil?.windowId, 2)
@@ -237,7 +237,7 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(preArmWindowExpectations(windowId: 2, pid: TestApp.shared.pid, appBundleId: testAppId, appName: nil), true)
         let detected = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
 
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         assertEquals(detected.nodeWorkspace?.name, "X")
         assertEquals(focus.windowOrNil?.windowId, 2)

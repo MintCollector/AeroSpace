@@ -74,7 +74,7 @@ final class MacWindow: Window {
 
         try await debugWindowsIfRecording(window, .cancellable)
         if try await !restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: window) {
-            await tryOnWindowDetected(window)
+            await runOnWindowDetected(ifConventional: window)
         } else {
             await restartRuleRecheck(window) // a new object back from the cache: its rules don't run again
         }
@@ -272,10 +272,22 @@ private func unbindAndGetBindingDataForNewTilingWindow(_ workspace: Workspace, w
 }
 
 @MainActor
-func tryOnWindowDetected(_ window: Window) async {
+func runOnWindowDetected(ifConventional window: Window) async {
     switch window.windowParentCases {
         case .tilingContainer, .floatingWindowsContainer, .macosMinimizedWindowsContainer,
              .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer:
+            let layout = global_layoutForNextDetectedWindow
+            global_layoutForNextDetectedWindow = nil
+            defer {
+                if let layout {
+                    await LayoutCommand(args: LayoutCmdArgs(rawArgs: [], toggleBetween: [layout]))
+                        .run(.defaultEnv.withWindowId(window.windowId), .emptyStdin)
+                }
+            }
+            if let layout {
+                await LayoutCommand(args: LayoutCmdArgs(rawArgs: [], toggleBetween: [layout]))
+                    .run(.defaultEnv.withWindowId(window.windowId), .emptyStdin)
+            }
             if let expectation = await takeWindowExpectation(for: window) {
                 await runWindowExpectation(expectation, window)
             } else {

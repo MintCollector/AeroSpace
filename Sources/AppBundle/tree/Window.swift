@@ -123,7 +123,7 @@ open class Window: TreeNode, Hashable {
     @MainActor
     func hideInCorner(_ corner: OptimalHideCorner) async throws {
         guard !screenSleepWakeInProgress else { return }
-        guard let nodeMonitor else { return }
+        guard let nodeMonitorInfo else { return }
         // Don't move a floating window to a hide corner unless we know how to restore it.
         guard try await saveFloatingPositionIfNeeded() else { return }
         guard !screenSleepWakeInProgress else { return }
@@ -134,12 +134,12 @@ open class Window: TreeNode, Hashable {
                 // Zoom will jump off if you do one pixel offset https://github.com/nikitabobko/AeroSpace/issues/527
                 // todo this ad hoc won't be necessary once I implement optimization suggested by Zalim
                 let onePixelOffset = app.rawAppBundleId == KnownBundleId.zoom.rawValue ? .zero : CGPoint(x: 1, y: -1)
-                p = nodeMonitor.visibleRect.bottomLeftCorner + onePixelOffset + CGPoint(x: -s.width, y: 0)
+                p = nodeMonitorInfo.visibleRect.bottomLeftCorner + onePixelOffset + CGPoint(x: -s.width, y: 0)
             case .bottomRightCorner:
                 // Zoom will jump off if you do one pixel offset https://github.com/nikitabobko/AeroSpace/issues/527
                 // todo this ad hoc won't be necessary once I implement optimization suggested by Zalim
                 let onePixelOffset = app.rawAppBundleId == KnownBundleId.zoom.rawValue ? .zero : CGPoint(x: 1, y: 1)
-                p = nodeMonitor.visibleRect.bottomRightCorner - onePixelOffset
+                p = nodeMonitorInfo.visibleRect.bottomRightCorner - onePixelOffset
         }
         lastAppliedLayoutPhysicalRect = nil
         setAxFrame(p, nil)

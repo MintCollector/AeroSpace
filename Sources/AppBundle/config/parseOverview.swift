@@ -7,7 +7,7 @@ private let overviewParserTable: [String: any ParserProtocol<OverviewConfig>] = 
 ]
 
 func parseOverview(_ rawConfig: OrderedJson, _ backtrace: ConfigBacktrace, _ c: inout ConfigParserContext) -> OverviewConfig {
-    parseTable(rawConfig, OverviewConfig(), overviewParserTable, backtrace, &c)
+    parseNonEmptyTable(rawConfig, OverviewConfig(), overviewParserTable, backtrace, &c)
 }
 
 /// The syntax is the same as the modifiers part of a binding ('alt', 'alt-shift'). 'none' disables the feature

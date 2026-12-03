@@ -40,6 +40,7 @@ func setUpWorkspacesForTests() {
     TestApp.shared.windows = []
     resetWindowExpectations()
     resetMonitorWorkspaceHistory()
+    global_layoutForNextDetectedWindow = nil
 }
 
 extension ParsedCmd {

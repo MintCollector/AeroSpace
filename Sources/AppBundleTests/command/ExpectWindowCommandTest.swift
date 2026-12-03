@@ -24,7 +24,7 @@ final class ExpectWindowCommandTest: XCTestCase {
         assertDeadline(pendingWindowExpectations.first?.deadline, isAbout: 10, after: before)
 
         let detected = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
-        await tryOnWindowDetected(detected)
+        await runOnWindowDetected(ifConventional: detected)
 
         assertEquals(detected.nodeWorkspace?.name, "X")
         assertEquals(focus.windowOrNil?.windowId, 1)
