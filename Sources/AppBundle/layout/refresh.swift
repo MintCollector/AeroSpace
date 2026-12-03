@@ -246,17 +246,25 @@ private func layoutWorkspaces() async throws {
             if macWindow.isSticky { macWindow.unhideFromCorner() }
         }
     }
-    // hide non-sticky windows from non-visible workspaces
-    for workspace in Workspace.all where !workspace.isVisible {
-        let corner = workspace.workspaceMonitorInfo.optimalHideCorner(monitors: monitors)
+    try await hideNonStickyWindows(of: Workspace.all.filter { !$0.isVisible }, monitors: monitors)
+    TabHeadersPanelController.shared.refresh(with: tabHeaderSnapshots)
+
+    await refreshFocusedWindowBorder()
+}
+
+/// Hides the windows of invisible workspaces, sticky ones excepted
+@MainActor
+func hideNonStickyWindows(of workspaces: [Workspace], monitors: [MonitorInfo]) async throws {
+    for workspace in workspaces {
+        // A refresh can garbage-collect an empty workspace while an earlier iteration awaits. It is then unbound from
+        // the tree: no monitor, no windows to hide
+        guard let monitor = workspace.nodeMonitorInfo else { continue }
+        let corner = monitor.optimalHideCorner(monitors: monitors)
         for window in workspace.allLeafWindowsRecursive {
             if (window as? MacWindow)?.isSticky == true { continue }
             try await window.hideInCorner(corner)
         }
     }
-    TabHeadersPanelController.shared.refresh(with: tabHeaderSnapshots)
-
-    await refreshFocusedWindowBorder()
 }
 
 @MainActor
