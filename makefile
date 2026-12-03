@@ -1,4 +1,4 @@
-.PHONY: build build-release deploy install test swift-test format lint check clean
+.PHONY: build build-release deploy install test swift-test format lint check clean upstream-status
 
 # Stable local code-signing identity. A self-signed cert (vs ad-hoc "-") gives the app a
 # stable designated requirement, so macOS Accessibility/TCC grants persist across rebuilds
@@ -14,7 +14,7 @@ build:
 	swift build --arch arm64
 
 build-release:
-	./generate.sh --ignore-xcodeproj --ignore-cmd-help
+	./generate.sh --ignore-xcodeproj
 	swift build -c release --arch arm64 --product aerospace
 	cd ./xcode && xcodebuild clean build -scheme AeroSpace -destination "generic/platform=macOS" -configuration Release -derivedDataPath .xcode-build CODE_SIGN_IDENTITY="$(CODESIGN_IDENTITY)" CODE_SIGNING_REQUIRED=YES CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual
 	rm -rf .release && mkdir .release
@@ -56,3 +56,9 @@ check:
 
 clean:
 	rm -rf .release xcode/.xcode-build .build
+
+# How far the fork is from upstream, and how many files a merge of upstream/main would conflict in
+upstream-status:
+	@git fetch -q upstream
+	@echo "behind upstream/main: $$(git rev-list --count HEAD..upstream/main)  ahead: $$(git rev-list --count upstream/main..HEAD)"
+	@echo "files a merge would conflict in: $$(git merge-tree --write-tree --name-only HEAD upstream/main | sed '1d;/^$$/,$$d' | wc -l | tr -d ' ')"
