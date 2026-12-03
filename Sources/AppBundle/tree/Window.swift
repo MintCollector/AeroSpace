@@ -78,8 +78,8 @@ open class Window: TreeNode, Hashable {
         guard !isHiddenInCorner else { return true }
         guard !screenSleepWakeInProgress else { return false }
         guard let workspace = nodeWorkspace else { return false }
-        let workspaceRect = workspace.workspaceMonitor.rect
-        let visibleRect = workspace.workspaceMonitor.visibleRect
+        let workspaceRect = workspace.workspaceMonitorInfo.rect
+        let visibleRect = workspace.workspaceMonitorInfo.visibleRect
         guard let windowRect = try await getAxRect(.cancellable) else { return false }
         // Check again after the suspension point above. Another hideInCorner/unhideFromCorner
         // cycle may have already saved the correct position while this AX read was awaiting.
@@ -188,7 +188,7 @@ open class Window: TreeNode, Hashable {
     @MainActor
     var floatingRestoreRect: Rect? {
         guard let p = prevUnhiddenProportionalPositionInsideWorkspaceRect, let nodeWorkspace else { return nil }
-        let workspaceRect = nodeWorkspace.workspaceMonitor.rect
+        let workspaceRect = nodeWorkspace.workspaceMonitorInfo.rect
         // todo we probably should replace lastFloatingSize with proper floating window sizing
         // https://github.com/nikitabobko/AeroSpace/issues/1519
         let windowWidth = lastFloatingSize?.width ?? 0
@@ -204,7 +204,7 @@ open class Window: TreeNode, Hashable {
 enum LayoutReason: Equatable {
     case standard
     /// Reason for the cur temp layout is macOS native fullscreen, minimize, or hide
-    case macos(prevParentKind: NonLeafTreeNodeKind)
+    case macos(prevParentKind: WindowParentCases.Kind)
 }
 
 extension Window {
@@ -216,7 +216,7 @@ extension Window {
             case .macosMinimizedWindowsContainer: false
             case .macosPopupWindowsContainer: false
             case .tilingContainer: false
-            case .unbound: false
+            case nil: false
         }
     }
 

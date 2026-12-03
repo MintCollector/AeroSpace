@@ -45,7 +45,7 @@ func ruleSnapshot(_ window: Window, title: String, monitorValues: [String]) -> W
 @MainActor
 func ruleMonitorValues(_ workspace: Workspace?) -> [String] {
     guard let workspace else { return [] }
-    let obj = AeroObj.monitor(workspace.workspaceMonitor)
+    let obj = AeroObj.monitor(workspace.workspaceMonitorInfo)
     return watchedMonitorVars.map { $0.expandedForRules(obj) }
 }
 

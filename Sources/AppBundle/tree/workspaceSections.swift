@@ -63,7 +63,7 @@ extension Workspace {
             case .horizontal: return .h
             case .vertical: return .v
             case .auto:
-                let row = workspaceMonitor.visibleRectPaddedByOuterGaps(forWorkspace: name)
+                let row = workspaceMonitorInfo.visibleRectPaddedByOuterGaps(forWorkspace: name)
                 let slot = sections.slots(in: row, shown: shown).first { $0.section.name == section }?.rect
                 return slot.map { $0.width >= $0.height ? Orientation.h : .v } ?? .h
         }

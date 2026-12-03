@@ -87,13 +87,13 @@ func runLightSession<T>(
             if let nativeFocused { try await debugWindowsIfRecording(nativeFocused, .cancellable) }
             updateFocusCache(nativeFocused)
         }
-        let focusBefore = focus.windowOrNil
+        let focusBefore = globalFocus.windowOrNil
 
         await refreshModel_nonCancellable()
         let result = try await body()
         await refreshModel_nonCancellable()
 
-        let focusAfter = focus.windowOrNil
+        let focusAfter = globalFocus.windowOrNil
 
         updateTrayText()
         SecureInputPanel.shared.refresh()
@@ -132,6 +132,7 @@ func refreshModel_nonCancellable() async {
         await checkOnFocusChangedCallbacks_nonCancellable()
     } else {
         Workspace.garbageCollectUnusedWorkspaces()
+        Workspace.forceAssignWorkspaces()
         await checkOnFocusChangedCallbacks_nonCancellable()
         normalizeContainers()
     }
@@ -223,11 +224,11 @@ private func layoutWorkspaces() async throws {
         FocusedWindowBorderPanel.shared.hide()
         return
     }
-    let monitors = monitorInfos
+    let monitors = globalUnsortedMonitorInfos
     var tabHeaderSnapshots: [TabHeaderSnapshot] = []
     // to reduce flicker, first unhide visible workspaces, then hide invisible ones
     for monitor in monitors {
-        let workspace = monitor.activeWorkspace
+        let workspace = monitor.visibleWorkspace
         tabHeaderSnapshots += try await workspace.layoutWorkspace()
         // On workspace switch, raise floating windows above the tiled windows so they're visible on
         // arrival. Sorted ascending by lastFocusedAt so the most-recently-used float ends up topmost.
@@ -247,7 +248,7 @@ private func layoutWorkspaces() async throws {
     }
     // hide non-sticky windows from non-visible workspaces
     for workspace in Workspace.all where !workspace.isVisible {
-        let corner = workspace.workspaceMonitor.optimalHideCorner(monitors: monitors)
+        let corner = workspace.workspaceMonitorInfo.optimalHideCorner(monitors: monitors)
         for window in workspace.allLeafWindowsRecursive {
             if (window as? MacWindow)?.isSticky == true { continue }
             try await window.hideInCorner(corner)

@@ -44,7 +44,7 @@ final class JoinWithCommandTest: XCTestCase {
                 .window(4),
             ]),
         ]))
-        assertEquals(focus.windowOrNil?.windowId, 2)
+        assertEquals(globalFocus.windowOrNil?.windowId, 2)
     }
 
     func testJoinWithContainer_fromNestedWindow() async {

@@ -120,7 +120,7 @@ extension NSColor {
 
 /// Update (or hide) the focused-window border to match the current focus and config.
 @MainActor func refreshFocusedWindowBorder() async {
-    guard config.focusedWindowBorder, let window = focus.windowOrNil else {
+    guard config.focusedWindowBorder, let window = globalFocus.windowOrNil else {
         FocusedWindowBorderPanel.shared.hide()
         return
     }

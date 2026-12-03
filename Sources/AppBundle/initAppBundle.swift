@@ -23,7 +23,12 @@ import Foundation
         startUnixSocketServer()
         GlobalObserver.initObserver()
         Workspace.garbageCollectUnusedWorkspaces() // init workspaces
-        _ = Workspace.all.first?.focusWorkspace()
+        for monitor in Monitor.all {
+            _ = monitor.getWorkspacesContainerOrCreate().children.filterIsInstance(of: Workspace.self)
+                .sorted()
+                .first?
+                .focusWorkspace()
+        }
         await runHeavyCompleteRefreshSession(
             .startup,
             // It's important for the first initialization to be non cancellable
@@ -51,12 +56,12 @@ import Foundation
 
 @MainActor
 private func smartLayoutAtStartup() {
-    let workspace = focus.workspace
+    let workspace = globalFocus.workspace
     let root = workspace.rootTilingContainer
     if config.defaultRootContainerLayout == .scrolling {
         root.layout = .scrolling
         root.changeOrientation(.h)
-        root.reveal(focus.windowOrNil, preferRightPane: true)
+        root.reveal(globalFocus.windowOrNil, preferRightPane: true)
         return
     }
     root.layout = config.defaultRootContainerLayout

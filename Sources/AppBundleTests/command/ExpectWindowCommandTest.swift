@@ -27,7 +27,7 @@ final class ExpectWindowCommandTest: XCTestCase {
         await runOnWindowDetected(ifConventional: detected)
 
         assertEquals(detected.nodeWorkspace?.name, "X")
-        assertEquals(focus.windowOrNil?.windowId, 1)
+        assertEquals(globalFocus.windowOrNil?.windowId, 1)
         assertEquals(pendingWindowExpectations.isEmpty, true)
     }
 

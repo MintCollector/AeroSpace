@@ -25,11 +25,11 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
         trackVisibleWorkspaces()
 
         assertEquals(await runCommand("workspace-back-and-forth").exitCode.rawValue, 0)
-        assertEquals(focus.workspace.name, "a")
+        assertEquals(globalFocus.workspace.name, "a")
         trackVisibleWorkspaces()
 
         assertEquals(await runCommand("workspace-back-and-forth").exitCode.rawValue, 0)
-        assertEquals(focus.workspace.name, "b")
+        assertEquals(globalFocus.workspace.name, "b")
     }
 
     func testMonitorFlag() async {
@@ -39,11 +39,11 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
         trackVisibleWorkspaces()
 
         assertEquals(await runCommand("workspace-back-and-forth --monitor 1").exitCode.rawValue, 0)
-        assertEquals(focus.workspace.name, "a")
+        assertEquals(globalFocus.workspace.name, "a")
         trackVisibleWorkspaces()
 
         assertEquals(await runCommand("workspace-back-and-forth --monitor main").exitCode.rawValue, 0) // The test monitor is the main one
-        assertEquals(focus.workspace.name, "b")
+        assertEquals(globalFocus.workspace.name, "b")
 
         let noSuchId = await runCommand("workspace-back-and-forth --monitor 2")
         assertEquals(noSuchId.exitCode.rawValue, 2)
@@ -52,7 +52,7 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
         let noSecondary = await runCommand("workspace-back-and-forth --monitor secondary")
         assertEquals(noSecondary.exitCode.rawValue, 2)
         assertEquals(noSecondary.stderr, ["There is no secondary monitor: it takes exactly two monitors"])
-        assertEquals(focus.workspace.name, "b")
+        assertEquals(globalFocus.workspace.name, "b")
     }
 
     func testNothingToGoBackTo_fails() async {
@@ -61,7 +61,7 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
         let result = await runCommand("workspace-back-and-forth")
         assertEquals(result.exitCode.rawValue, 2)
         assertEquals(result.stderr, ["No workspace to go back to on monitor 'Test Monitor'"])
-        assertEquals(focus.workspace.name, "a")
+        assertEquals(globalFocus.workspace.name, "a")
     }
 
     func testSwitchEarlierInTheSameSequenceCounts() async {
@@ -70,7 +70,7 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
         assertTrue(Workspace.get(byName: "b").focusWorkspace()) // No refresh session since
 
         assertEquals(await runCommand("workspace-back-and-forth").exitCode.rawValue, 0)
-        assertEquals(focus.workspace.name, "a")
+        assertEquals(globalFocus.workspace.name, "a")
     }
 
     func testSkipsDotWorkspaces() async {
@@ -85,7 +85,7 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
         trackVisibleWorkspaces()
 
         assertEquals(await runCommand("workspace-back-and-forth").exitCode.rawValue, 0)
-        assertEquals(focus.workspace.name, "a")
+        assertEquals(globalFocus.workspace.name, "a")
     }
 
     func testHistoryIsPerMonitor() {

@@ -41,7 +41,7 @@ func focusLog(_ msg: String) {
     }
     if let macWindow = nativeFocused as? MacWindow,
        macWindow.isSticky,
-       macWindow.visualWorkspace != focus.workspace
+       macWindow.visualWorkspace != globalFocus.workspace
     {
         lastKnownNativeFocusedWindowId = nativeFocused?.windowId
         return
@@ -52,11 +52,11 @@ func focusLog(_ msg: String) {
         let app = nativeFocused?.app.name ?? "?"
         let bundleId = nativeFocused?.app.rawAppBundleId ?? "?"
         let nativeWs = nativeFocused?.toLiveFocusOrNil()?.workspace.name ?? "nil"
-        let currentWs = focus.workspace.name
+        let currentWs = globalFocus.workspace.name
         let parentKind = parentKindLabel(nativeFocused)
         // A matched 'on-window-detected' rule with 'no-focus = true' recently fired for this
         // window. Refuse to adopt its native focus grab (adoption is what flips the visible
-        // workspace via setFocus -> setActiveWorkspace) and push native focus back to the window
+        // workspace via setFocus -> setVisibleWorkspace) and push native focus back to the window
         // the user was working in.
         if let nativeFocused, let entry = noFocusSuppression[nativeFocused.windowId] {
             if entry.deadline <= now {
@@ -72,7 +72,7 @@ func focusLog(_ msg: String) {
                 lastKnownNativeFocusedWindowId = nativeFocused.windowId
                 // The user may have re-focused another window since detection: the live model
                 // focus (never contaminated, since we refuse adoption) beats the remembered id.
-                let bounceTarget: Window? = focus.windowOrNil
+                let bounceTarget: Window? = globalFocus.windowOrNil
                     ?? entry.restoreWindowId.flatMap { Window.get(byId: $0) }
                 if let bounceTarget, bounceTarget.windowId != nativeFocused.windowId {
                     _ = bounceTarget.focusWindow()
@@ -85,7 +85,7 @@ func focusLog(_ msg: String) {
         // macOS auto-activates same-app windows on other workspaces when the last window
         // of that app is closed on the current workspace. Don't follow it.
         if let nativeFocusedWs = nativeFocused?.toLiveFocusOrNil()?.workspace,
-           nativeFocusedWs != focus.workspace,
+           nativeFocusedWs != globalFocus.workspace,
            lastWindowDestroyedDate.distance(to: .now) < 0.5
         {
             focusLog("[focus-cache] suppressed cross-ws switch: window \(newId) (app: \(app), bundle: \(bundleId), parent: \(parentKind)) on ws '\(nativeWs)' — recent window destroy (focusWs: '\(currentWs)', prev: \(oldId))")
@@ -121,7 +121,7 @@ let noFocusSuppressionTtl: TimeInterval = 1.0
 /// Re-arming (multiple matched rules, or AX re-registration re-firing on-window-detected for an
 /// old window) is harmless: the entry is simply refreshed.
 @MainActor func armNoFocusSuppression(for window: Window, now: Date = Date()) {
-    let modelFocusedId = focus.windowOrNil?.windowId
+    let modelFocusedId = globalFocus.windowOrNil?.windowId
     // If the detected window has already grabbed the model focus (activation raced detection),
     // the pre-steal focus lives in prevFocus. Otherwise the current focus is the restore target.
     let restoreWindowId: UInt32? = modelFocusedId == window.windowId
@@ -155,7 +155,7 @@ let noFocusSuppressionTtl: TimeInterval = 1.0
         return matcher.matchesAppBeforeDetection(bundleId: appBundleId, appName: appName)
     }
     guard matches else { return }
-    let restoreWindowId = focus.windowOrNil?.windowId
+    let restoreWindowId = globalFocus.windowOrNil?.windowId
     noFocusSuppression[windowId] = NoFocusSuppressionEntry(
         restoreWindowId: restoreWindowId,
         pid: pid,
@@ -208,7 +208,7 @@ extension LegacyWindowDetectedCallbackMatcher {
     }
     // Same target selection as the updateFocusCache bounce: live model focus beats the remembered
     // id — unless the model already adopted the suppressed window, then fall back to the memory.
-    let modelFocus = focus.windowOrNil
+    let modelFocus = globalFocus.windowOrNil
     let bounceTarget: Window? = (modelFocus?.windowId != suppressedWindowId ? modelFocus : nil)
         ?? entry.restoreWindowId.flatMap { Window.get(byId: $0) }
     guard let bounceTarget, bounceTarget.windowId != suppressedWindowId else { return }

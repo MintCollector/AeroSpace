@@ -23,7 +23,7 @@ final class WindowVisibilityTest: XCTestCase {
         _ = try await workspace.layoutWorkspace()
 
         let rect = try await third.getAxRect(.nonCancellable).orDie()
-        let viewport = workspace.workspaceMonitor.visibleRect
+        let viewport = workspace.workspaceMonitorInfo.visibleRect
         assertEquals(third.isFloating, true)
         XCTAssertGreaterThanOrEqual(rect.minX, viewport.minX)
         XCTAssertLessThanOrEqual(rect.maxX, viewport.maxX)
@@ -55,7 +55,7 @@ final class WindowVisibilityTest: XCTestCase {
         for window in workspace.allLeafWindowsRecursive {
             assertEquals(window.isHiddenInCorner, false)
             let rect = try await window.getAxRect(.nonCancellable).orDie()
-            assertEquals(workspace.workspaceMonitor.visibleRect.contains(rect.center), true)
+            assertEquals(workspace.workspaceMonitorInfo.visibleRect.contains(rect.center), true)
         }
         assertEquals(root.layout, .scrolling)
         assertEquals(tabs.layout, .tabs)
@@ -83,7 +83,7 @@ final class WindowVisibilityTest: XCTestCase {
 
         _ = try await workspace.layoutWorkspace()
         let hiddenPageSize = try await hiddenPage.getAxSize(.nonCancellable)
-        let corner = workspace.workspaceMonitor.optimalHideCorner(monitors: monitorInfos)
+        let corner = workspace.workspaceMonitorInfo.optimalHideCorner(monitors: globalUnsortedMonitorInfos)
 
         // The workspace hiding pass must preserve the state of already hidden tabs/pages.
         for window in workspace.allLeafWindowsRecursive {
@@ -136,7 +136,7 @@ final class WindowVisibilityTest: XCTestCase {
         XCTAssertNil(parkedPage.lastAppliedLayoutPhysicalRect)
 
         let parkedSize = try await parkedPage.getAxSize(.nonCancellable)
-        let corner = workspace.workspaceMonitor.optimalHideCorner(monitors: monitorInfos)
+        let corner = workspace.workspaceMonitorInfo.optimalHideCorner(monitors: globalUnsortedMonitorInfos)
         for window in workspace.allLeafWindowsRecursive {
             try await window.hideInCorner(corner)
         }
@@ -167,7 +167,7 @@ final class WindowVisibilityTest: XCTestCase {
         for window in workspace.allLeafWindowsRecursive {
             assertEquals(window.isHiddenInCorner, false)
             let rect = try await window.getAxRect(.nonCancellable).orDie()
-            assertEquals(workspace.workspaceMonitor.visibleRect.contains(rect.center), true)
+            assertEquals(workspace.workspaceMonitorInfo.visibleRect.contains(rect.center), true)
         }
     }
 
@@ -223,7 +223,7 @@ final class WindowVisibilityTest: XCTestCase {
         let workspace = Workspace.get(byName: name)
         let original = Rect(topLeftX: 100, topLeftY: 100, width: 700, height: 500)
         let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: original)
-        let monitorRect = workspace.workspaceMonitor.visibleRect
+        let monitorRect = workspace.workspaceMonitorInfo.visibleRect
 
         try await window.hideInCorner(.bottomLeftCorner)
         let hidden = try await window.getAxRect(.nonCancellable).orDie()

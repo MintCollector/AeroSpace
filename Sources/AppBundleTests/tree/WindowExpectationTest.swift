@@ -39,7 +39,7 @@ final class WindowExpectationTest: XCTestCase {
         await runOnWindowDetected(ifConventional: detected)
 
         assertEquals(detected.nodeWorkspace?.name, "X")
-        assertEquals(focus.windowOrNil?.windowId, 1)
+        assertEquals(globalFocus.windowOrNil?.windowId, 1)
         assertEquals(noFocusSuppression[2]?.restoreWindowId, 1)
         assertEquals(pendingWindowExpectations.isEmpty, true)
     }
@@ -223,8 +223,8 @@ final class WindowExpectationTest: XCTestCase {
         await runOnWindowDetected(ifConventional: detected)
 
         assertEquals(detected.nodeWorkspace?.name, "X") // Placed by the expectation, not the rule
-        assertEquals(focus.windowOrNil?.windowId, 2)
-        assertEquals(focus.workspace.name, "X")
+        assertEquals(globalFocus.windowOrNil?.windowId, 2)
+        assertEquals(globalFocus.workspace.name, "X")
         assertEquals(noFocusSuppression[2] == nil, true)
         assertEquals(pendingWindowExpectations.isEmpty, true)
     }
@@ -240,7 +240,7 @@ final class WindowExpectationTest: XCTestCase {
         await runOnWindowDetected(ifConventional: detected)
 
         assertEquals(detected.nodeWorkspace?.name, "X")
-        assertEquals(focus.windowOrNil?.windowId, 2)
+        assertEquals(globalFocus.windowOrNil?.windowId, 2)
         assertEquals(noFocusSuppression[2] == nil, true)
         assertEquals(pendingWindowExpectations.count, 1) // The title-conditioned one is still waiting
     }

@@ -10,7 +10,7 @@ final class PreviewLayoutTest: XCTestCase {
     func testPreviewMatchesLiveLayout() async throws {
         for layout in [Layout.tiles, .accordion] {
             setUpWorkspacesForTests()
-            let ws = focus.workspace
+            let ws = globalFocus.workspace
             ws.rootTilingContainer.layout = layout
             for id: UInt32 in [1, 2, 3] { TestWindow.new(id: id, parent: ws.rootTilingContainer) }
             let preview = ws.previewLayoutRects()
@@ -24,7 +24,7 @@ final class PreviewLayoutTest: XCTestCase {
     }
 
     func testPreviewDoesNotNormalizeWeights() {
-        let ws = focus.workspace
+        let ws = globalFocus.workspace
         let a = TestWindow.new(id: 1, parent: ws.rootTilingContainer, adaptiveWeight: 1)
         TestWindow.new(id: 2, parent: ws.rootTilingContainer, adaptiveWeight: 1)
         let before = a.getWeight(.h)
@@ -39,7 +39,7 @@ final class PreviewLayoutTest: XCTestCase {
         TestWindow.new(id: 8, parent: hidden.rootTilingContainer)
         assertTrue(!hidden.isVisible)
         let rects = hidden.previewLayoutRects()
-        let monitor = hidden.workspaceMonitor.rect
+        let monitor = hidden.workspaceMonitorInfo.rect
         assertEquals(rects.count, 2)
         for r in rects.values {
             assertTrue(r.width > 0 && r.height > 0)
@@ -52,7 +52,7 @@ final class PreviewLayoutTest: XCTestCase {
     func testAsTilesMatchesLiveTilesLayout() async throws {
         for layout in [Layout.accordion, .scrolling, .tabs] {
             setUpWorkspacesForTests()
-            let ws = focus.workspace
+            let ws = globalFocus.workspace
             let root = ws.rootTilingContainer
             root.layout = layout
             TestWindow.new(id: 1, parent: root)
@@ -74,7 +74,7 @@ final class PreviewLayoutTest: XCTestCase {
 
     /// A fullscreen window covers its workspace; asTiles keeps it in its tile
     func testAsTilesPutsFullscreenWindowInItsTile() {
-        let ws = focus.workspace
+        let ws = globalFocus.workspace
         let a = TestWindow.new(id: 1, parent: ws.rootTilingContainer)
         TestWindow.new(id: 2, parent: ws.rootTilingContainer)
         let tile = ws.previewLayoutRects()[1]!
@@ -86,7 +86,7 @@ final class PreviewLayoutTest: XCTestCase {
 
     /// max-window-width goes by the columns the tiles make, not the accordion's single one
     func testAsTilesClampsByTiledColumnCount() {
-        let ws = focus.workspace
+        let ws = globalFocus.workspace
         ws.rootTilingContainer.layout = .accordion
         TestWindow.new(id: 1, parent: ws.rootTilingContainer)
         TestWindow.new(id: 2, parent: ws.rootTilingContainer)

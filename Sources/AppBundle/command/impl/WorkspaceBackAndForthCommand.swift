@@ -11,17 +11,17 @@ struct WorkspaceBackAndForthCommand: Command {
         guard let workspace = monitor.backAndForthWorkspace else {
             return .fail(io.err("No workspace to go back to on monitor '\(monitor.name)'"))
         }
-        dissolveViewToggles(workspace: focus.workspace)
-        dissolveViewToggles(workspace: monitor.activeWorkspace)
-        _ = monitor.setActiveWorkspace(workspace) // Here even if it has opened on another monitor since
+        dissolveViewToggles(workspace: globalFocus.workspace)
+        dissolveViewToggles(workspace: monitor.visibleWorkspace)
+        _ = monitor.setVisibleWorkspace(workspace) // Here even if it has opened on another monitor since
         return .from(bool: workspace.focusWorkspace())
     }
 
     @MainActor private func resolveMonitor(_ env: CmdEnv, _ io: CmdIo) -> MonitorInfo? {
-        let sortedMonitors = sortedMonitorInfos
+        let sortedMonitors = globalSortedMonitorInfos
         switch args.monitor ?? .focused {
             case .focused:
-                return args.resolveTargetOrReportError(env, io)?.workspace.workspaceMonitor
+                return args.resolveTargetOrReportError(env, io)?.workspace.workspaceMonitorInfo
             case .mouse:
                 return mouseLocation.monitorApproximation
             case .main:

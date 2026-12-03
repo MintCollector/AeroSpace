@@ -344,7 +344,7 @@ final class MoveCommandTest: XCTestCase {
                 .window(2),
             ]),
         )
-        assertEquals(focus.windowOrNil?.windowId, 2)
+        assertEquals(globalFocus.windowOrNil?.windowId, 2)
     }
 
     func testMoveOutWithNormalization_left() async {
@@ -363,7 +363,7 @@ final class MoveCommandTest: XCTestCase {
                 .window(2),
             ]),
         )
-        assertEquals(focus.windowOrNil?.windowId, 1)
+        assertEquals(globalFocus.windowOrNil?.windowId, 1)
     }
 
     func testCreateImplicitContainerOrFail_normalizationDisabled() async {
@@ -425,6 +425,8 @@ extension TreeNode {
             case .macosMinimizedWindowsContainer: return .macosMinimized
             case .macosFullscreenWindowsContainer: return .macosFullscreen
             case .macosHiddenAppsWindowsContainer: return .macosHiddeAppWindow
+            case .monitor: return .monitor
+            case .workspacesContainer: return .workspacesContainer
             case .macosPopupWindowsContainer: return .macosPopupWindowsContainer
             case .tilingContainer(let container):
                 let children = container.children.map(\.layoutDescription)
@@ -455,4 +457,8 @@ enum LayoutDescription: Equatable {
     case macosMinimized
     case macosHiddeAppWindow
     case macosFullscreen
+
+    // todo think about it
+    case workspacesContainer
+    case monitor
 }

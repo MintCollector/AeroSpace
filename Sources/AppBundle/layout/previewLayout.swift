@@ -13,7 +13,7 @@ extension Workspace {
     func previewLayoutRects(asTiles: Bool = false) -> [UInt32: Rect] {
         var result: [UInt32: Rect] = [:]
         if isEffectivelyEmpty { return result }
-        let rect = workspaceMonitor.visibleRectPaddedByOuterGaps(forWorkspace: name)
+        let rect = workspaceMonitorInfo.visibleRectPaddedByOuterGaps(forWorkspace: name)
         let context = LayoutContext(self, asTiles: asTiles)
         rootTilingContainer.preview(rect.topLeftCorner, width: rect.width, height: rect.height - 1,
                                     virtual: rect, context, into: &result)
@@ -32,7 +32,7 @@ extension TreeNode {
                 if !context.asTiles && window.isFullscreen
                     && window == context.workspace.rootTilingContainer.mostRecentWindowRecursive
                 {
-                    let monitor = context.workspace.workspaceMonitor
+                    let monitor = context.workspace.workspaceMonitorInfo
                     result[window.windowId] = window.noOuterGapsInFullscreen
                         ? monitor.visibleRect
                         : monitor.visibleRectPaddedByOuterGaps(forWorkspace: context.workspace.name)
@@ -65,7 +65,7 @@ extension TreeNode {
                     f.child.preview(f.point, width: f.width, height: f.height, virtual: f.virtual, context, into: &result)
                 }
             case .workspace, .floatingWindowsContainer, .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer,
-                 .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer:
+                 .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer, .monitor, .workspacesContainer:
                 return
         }
     }

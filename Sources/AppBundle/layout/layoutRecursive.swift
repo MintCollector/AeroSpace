@@ -1,10 +1,11 @@
 import AppKit
+import Common
 
 extension Workspace {
     @MainActor
     func layoutWorkspace() async throws -> [TabHeaderSnapshot] {
         if isEffectivelyEmpty { return [] }
-        let rect = workspaceMonitor.visibleRectPaddedByOuterGaps(forWorkspace: name)
+        let rect = workspaceMonitorInfo.visibleRectPaddedByOuterGaps(forWorkspace: name)
         let context = LayoutContext(self)
         // If monitors are aligned vertically and the monitor below has smaller width, then macOS may not allow the
         // window on the upper monitor to take full width. rect.height - 1 resolves this problem
@@ -19,6 +20,10 @@ extension TreeNode {
     fileprivate func layoutRecursive(_ point: CGPoint, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
         let physicalRect = Rect(topLeftX: point.x, topLeftY: point.y, width: width, height: height)
         switch nodeCases {
+            case .monitor(let it):
+                try await it.getWorkspacesContainerOrCreate().getVisibleWorkspaceOrCreate(parent: it)
+                    .layoutRecursive(point, width: width, height: height, virtual: virtual, context)
+            case .workspacesContainer: die()
             case .workspace(let workspace):
                 lastAppliedLayoutPhysicalRect = physicalRect
                 lastAppliedLayoutVirtualRect = virtual
@@ -29,7 +34,7 @@ extension TreeNode {
                     if window.isAwaitingOnWindowDetected { continue }
                     window.lastAppliedLayoutPhysicalRect = nil
                     window.lastAppliedLayoutVirtualRect = nil
-                    try await window.layoutFloatingWindow(context)
+                    try await window.layoutFloatingWindow(context) // todo make it parallel. Get rid of 'try await'
                 }
             case .window(let window):
                 if window.isAwaitingOnWindowDetected { break }
@@ -85,13 +90,13 @@ extension Window {
         let currentMonitor = windowRect?.center.monitorApproximation
         // Dialogs can inherit an off-screen position even when they belong to the active workspace.
         if let currentMonitor, let windowRect,
-           workspace != currentMonitor.activeWorkspace || (!isLeftMouseButtonDown && !currentMonitor.visibleRect.contains(windowRect.center))
+           workspace != currentMonitor.visibleWorkspace || (!isLeftMouseButtonDown && !currentMonitor.visibleRect.contains(windowRect.center))
         {
             let windowTopLeftCorner = windowRect.topLeftCorner
             let xProportion = (windowTopLeftCorner.x - currentMonitor.visibleRect.topLeftX) / currentMonitor.visibleRect.width
             let yProportion = (windowTopLeftCorner.y - currentMonitor.visibleRect.topLeftY) / currentMonitor.visibleRect.height
 
-            let workspaceRect = workspace.workspaceMonitor.visibleRect
+            let workspaceRect = workspace.workspaceMonitorInfo.visibleRect
             var newX = workspaceRect.topLeftX + xProportion * workspaceRect.width
             var newY = workspaceRect.topLeftY + yProportion * workspaceRect.height
 
@@ -111,8 +116,8 @@ extension Window {
     @MainActor
     fileprivate func layoutFullscreen(_ context: LayoutContext) {
         let monitorRect = noOuterGapsInFullscreen
-            ? context.workspace.workspaceMonitor.visibleRect
-            : context.workspace.workspaceMonitor.visibleRectPaddedByOuterGaps(forWorkspace: context.workspace.name)
+            ? context.workspace.workspaceMonitorInfo.visibleRect
+            : context.workspace.workspaceMonitorInfo.visibleRectPaddedByOuterGaps(forWorkspace: context.workspace.name)
         setAxFrame(monitorRect.topLeftCorner, CGSize(width: monitorRect.width, height: monitorRect.height))
     }
 }
@@ -407,7 +412,8 @@ extension TreeNode {
                     try await child.hideSubtree(in: corner)
                 }
             case .workspace, .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer,
-                 .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer, .floatingWindowsContainer:
+                 .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer, .floatingWindowsContainer,
+                 .monitor, .workspacesContainer:
                 return
         }
     }

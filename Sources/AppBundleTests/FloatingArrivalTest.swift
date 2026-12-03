@@ -27,7 +27,7 @@ final class FloatingArrivalTest: XCTestCase {
         let a = await setUpWorkspaceA()
 
         assertTrue(a.focusWorkspace())
-        assertEquals(focus.windowOrNil?.windowId, 1)
+        assertEquals(globalFocus.windowOrNil?.windowId, 1)
     }
 
     func testWorkspaceAlreadyOnScreenKeepsItsFocusedWindow() async {
@@ -35,7 +35,7 @@ final class FloatingArrivalTest: XCTestCase {
         recordVisibleWorkspaces([mainMonitorInfo.rect.topLeftCorner: "b", CGPoint(x: 1920, y: 0): "a"]) // a on another monitor
 
         assertTrue(a.focusWorkspace())
-        assertEquals(focus.windowOrNil?.windowId, 2)
+        assertEquals(globalFocus.windowOrNil?.windowId, 2)
     }
 
     func testRaiseOnlyOnArrival() async {
