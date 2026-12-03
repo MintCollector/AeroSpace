@@ -12,7 +12,7 @@ final class PreviewLayoutTest: XCTestCase {
             setUpWorkspacesForTests()
             let ws = globalFocus.workspace
             ws.rootTilingContainer.layout = layout
-            for id: UInt32 in [1, 2, 3] { TestWindow.new(id: id, parent: ws.rootTilingContainer) }
+            for id: OpaqueWindowId in [1, 2, 3] { TestWindow.new(id: id, parent: ws.rootTilingContainer) }
             let preview = ws.previewLayoutRects()
             _ = try await ws.layoutWorkspace()
             let windows = ws.rootTilingContainer.allLeafWindowsRecursive

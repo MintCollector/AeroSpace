@@ -8,16 +8,16 @@ extension Workspace {
         if sections != nil {
             // After that section's most recent window, as without sections after the workspace's
             let container = sectionForWindows(section)
-            guard let window = container.mostRecentWindowRecursive, let parent = window.parent as? TilingContainer else {
+            guard let (parent, index) = container.mostRecentWindowRecursive?.nearestAliveTilingParent() else {
                 return BindingData(parent: container, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
             }
-            return BindingData(parent: parent, adaptiveWeight: WEIGHT_AUTO, index: window.ownIndex.orDie() + 1)
+            return BindingData(parent: parent, adaptiveWeight: WEIGHT_AUTO, index: index + 1)
         }
         if autoTile, let split = prepareAutoTilingSplit() { return split }
-        guard let window = mostRecentWindowRecursive, let parent = window.parent as? TilingContainer else {
+        guard let (parent, index) = mostRecentWindowRecursive?.nearestAliveTilingParent() else {
             return BindingData(parent: rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
         }
-        return BindingData(parent: parent, adaptiveWeight: WEIGHT_AUTO, index: window.ownIndex.orDie() + 1)
+        return BindingData(parent: parent, adaptiveWeight: WEIGHT_AUTO, index: index + 1)
     }
 
     /// Split the most recent tile to make room for one more window.
@@ -36,7 +36,7 @@ extension Workspace {
         // If a floating window is focused, split the most recent tile instead of adding one more sibling to the root
         let mruTile = mostRecentWindowRecursive?.takeIf { $0.parent is TilingContainer } ?? rootTilingContainer.mostRecentWindowRecursive
         guard let window = mruTile, let parent = window.parent as? TilingContainer,
-              parent.layout == .tiles && parent.children.count >= 2
+              parent.lifeStatus == .alive && parent.layout == .tiles && parent.inhabitedChildren.count >= 2
         else { return nil }
         // Split the tile along its longer side: wide tiles are split side by side, tall tiles are stacked.
         // If the tile has never been laid out, alternate the orientation
@@ -52,7 +52,8 @@ extension Window {
     /// May create a container. The caller must bind the new window before normalization runs.
     @MainActor
     func prepareSplit(_ orientation: Orientation, insertBefore: Bool) -> BindingData? {
-        guard let parent = parent as? TilingContainer, parent.layout == .tiles, let index = ownIndex else { return nil }
+        guard let parent = parent as? TilingContainer, parent.lifeStatus == .alive, parent.layout == .tiles,
+              let index = ownIndex(in: .all) else { return nil }
         if parent.orientation == orientation {
             // A nested container of the same orientation is pointless. Share the space of the tile with a new sibling
             let weight = getWeight(orientation)

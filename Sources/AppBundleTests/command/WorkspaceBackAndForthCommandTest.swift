@@ -8,11 +8,11 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
 
     func testParse() {
         testParseSingleCommandSucc("workspace-back-and-forth", WorkspaceBackAndForthCmdArgs(rawArgs: []))
-        testParseSingleCommandSucc("workspace-back-and-forth --monitor 2", WorkspaceBackAndForthCmdArgs(rawArgs: []).copy(\.monitor, .id(2)))
-        testParseSingleCommandSucc("workspace-back-and-forth --monitor focused", WorkspaceBackAndForthCmdArgs(rawArgs: []).copy(\.monitor, .focused))
-        testParseSingleCommandSucc("workspace-back-and-forth --monitor mouse", WorkspaceBackAndForthCmdArgs(rawArgs: []).copy(\.monitor, .mouse))
-        testParseSingleCommandSucc("workspace-back-and-forth --monitor main", WorkspaceBackAndForthCmdArgs(rawArgs: []).copy(\.monitor, .main))
-        testParseSingleCommandSucc("workspace-back-and-forth --monitor secondary", WorkspaceBackAndForthCmdArgs(rawArgs: []).copy(\.monitor, .secondary))
+        testParseSingleCommandSucc("workspace-back-and-forth --monitor 2", WorkspaceBackAndForthCmdArgs(rawArgs: []).with(\.monitor, .id(2)))
+        testParseSingleCommandSucc("workspace-back-and-forth --monitor focused", WorkspaceBackAndForthCmdArgs(rawArgs: []).with(\.monitor, .focused))
+        testParseSingleCommandSucc("workspace-back-and-forth --monitor mouse", WorkspaceBackAndForthCmdArgs(rawArgs: []).with(\.monitor, .mouse))
+        testParseSingleCommandSucc("workspace-back-and-forth --monitor main", WorkspaceBackAndForthCmdArgs(rawArgs: []).with(\.monitor, .main))
+        testParseSingleCommandSucc("workspace-back-and-forth --monitor secondary", WorkspaceBackAndForthCmdArgs(rawArgs: []).with(\.monitor, .secondary))
         assertNotNil(parseCommand("workspace-back-and-forth --monitor all").errorOrNil)
         assertNotNil(parseCommand("workspace-back-and-forth --monitor 0").errorOrNil)
         assertNotNil(parseCommand("workspace-back-and-forth --monitor").errorOrNil)

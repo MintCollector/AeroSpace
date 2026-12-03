@@ -1,4 +1,5 @@
 @testable import AppBundle
+import Common
 import XCTest
 
 @MainActor
@@ -15,7 +16,7 @@ final class ClosedWindowsCacheTest: XCTestCase {
 
         // Rebuild from frozen with window 2 missing (staggered reappearance).
         root.unbindFromParent()
-        let alive: [UInt32: Window] = [1: w1, 3: w3]
+        let alive: [OpaqueWindowId: Window] = [1: w1, 3: w3]
         restoreTreeRecursive(frozenContainer: frozen, parent: workspace, index: INDEX_BIND_LAST, lookup: { alive[$0] })
 
         let order = workspace.rootTilingContainer.children.compactMap { ($0 as? TestWindow)?.windowId }

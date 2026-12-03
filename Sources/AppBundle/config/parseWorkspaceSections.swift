@@ -2,7 +2,7 @@ import Common
 
 /// `[workspace-sections]`: workspaces are rows of side-by-side sections, left to right. Sections are containers of the
 /// workspace's tree, so they switch with the workspace
-struct WorkspaceSections: ConvenienceMutable, Equatable, Sendable {
+struct WorkspaceSections: Withable, Equatable, Sendable {
     /// Left to right
     var sections: [WorkspaceSection] = []
     /// Where new windows go
@@ -14,7 +14,7 @@ struct WorkspaceSections: ConvenienceMutable, Equatable, Sendable {
     func index(of section: String) -> Int? { sections.firstIndex { $0.name == section } }
 }
 
-struct WorkspaceSection: ConvenienceMutable, Equatable, Sendable {
+struct WorkspaceSection: Withable, Equatable, Sendable {
     var name: String = ""
     /// Relative to the other sections' widths
     var width: Int = 1

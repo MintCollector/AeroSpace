@@ -8,7 +8,7 @@ struct ListTreeCommand: Command {
     // Field sets the helper's tree DTOs expect. Keys come from each FormatVar.rawValue.
     // Window app-* vars resolve against the window's app via expandFormatVar's (.window, .app) bridge.
     static let windowVars: [FormatVar] = [
-        .window(.windowId), .window(.windowTitle), .window(.windowIsFullscreen), .window(.windowLayout),
+        .window(.windowId), .window(.windowIdNative), .window(.windowTitle), .window(.windowIsFullscreen), .window(.windowLayout),
         .window(.windowX), .window(.windowY), .window(.windowWidth), .window(.windowHeight), .window(.windowSection),
         .app(.appName), .app(.appBundleId), .app(.appPid), .app(.appExecPath), .app(.appBundlePath),
     ]
@@ -106,12 +106,12 @@ struct ListTreeCommand: Command {
 /// array. aero-helper reads `focused-window-id` here instead of a separate `list-windows --focused`
 /// query, so the hot poll is a single request.
 private struct JsonTreeRoot: Encodable {
-    let focusedWindowId: UInt32?
+    let focusedWindowId: OpaqueWindowId?
     let monitors: [JsonTreeNode]
 
     func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: DynKey.self)
-        try c.encode(focusedWindowId.map { Int64($0) }, forKey: DynKey("focused-window-id"))
+        try c.encode(focusedWindowId.map { Int64($0.rawId) }, forKey: DynKey("focused-window-id"))
         try c.encode(monitors, forKey: DynKey("monitors"))
     }
 }

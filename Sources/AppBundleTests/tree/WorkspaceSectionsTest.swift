@@ -132,7 +132,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         let root = workspace.rootTilingContainer
-        for (id, name) in [(3, "right"), (1, "left"), (2, "left")] as [(UInt32, String)] {
+        for (id, name) in [(3, "right"), (1, "left"), (2, "left")] as [(OpaqueWindowId, String)] {
             // As the closed-windows cache or a view toggle could leave them
             TilingContainer.newHTiles(parent: root, adaptiveWeight: 1).apply {
                 $0.section = name
@@ -236,12 +236,12 @@ final class WorkspaceSectionsTest: XCTestCase {
     }
 
     /// Windows 1, 2, 3 in left, main, right
-    private let ids: [UInt32] = [1, 2, 3]
+    private let ids: [OpaqueWindowId] = [1, 2, 3]
 
     /// Workspace "a" with a window in each of `sections`: 1 in left, 2 in main, 3 in right
     private func sectionedWorkspace(_ sections: [String]) -> Workspace {
         let workspace = Workspace.get(byName: "a")
-        for (id, name) in [(1, "left"), (2, "main"), (3, "right")] as [(UInt32, String)] where sections.contains(name) {
+        for (id, name) in [(1, "left"), (2, "main"), (3, "right")] as [(OpaqueWindowId, String)] where sections.contains(name) {
             TestWindow.new(id: id, parent: workspace.makeSection(name))
         }
         return workspace

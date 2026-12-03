@@ -58,7 +58,7 @@ public final class OverviewPanel: NSPanelHud {
         titlesTask?.cancel()
         let snapshot = readCgWindowSnapshot()
         for window in model.workspaces.flatMap(\.windows) {
-            if let title = snapshot[window.windowId]?.title, !title.isEmpty {
+            if let title = Window.get(byId: window.windowId).flatMap({ snapshot[window: $0] })?.title, !title.isEmpty {
                 model.titles[window.windowId] = title
             }
         }
@@ -96,7 +96,7 @@ public final class OverviewPanel: NSPanelHud {
 
 @MainActor final class OverviewModel: ObservableObject {
     @Published var workspaces: [OverviewWorkspaceModel] = []
-    @Published var titles: [UInt32: String] = [:]
+    @Published var titles: [OpaqueWindowId: String] = [:]
     private var icons: [String: NSImage] = [:]
 
     func icon(_ bundleId: String?) -> NSImage? {
@@ -118,11 +118,11 @@ struct OverviewWorkspaceModel: Identifiable {
 }
 
 struct OverviewWindowModel: Identifiable {
-    let windowId: UInt32
+    let windowId: OpaqueWindowId
     let appName: String
     let appBundleId: String?
     let isFocused: Bool
-    var id: UInt32 { windowId }
+    var id: OpaqueWindowId { windowId }
 }
 
 struct OverviewView: View {

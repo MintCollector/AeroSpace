@@ -1,27 +1,48 @@
 extension Workspace {
     @MainActor func normalizeContainers() {
         normalizeSections()
-        rootTilingContainer.unbindEmptyAndAutoFlatten() // Beware! rootTilingContainer may change after this line of code
+        let root = rootTilingContainer
+        root.unbindEmptyAndFlattenContainersRecursive()
         if config.enableNormalizationBinaryTree {
-            rootTilingContainer.normalizeBinaryTree(rect: workspaceMonitorInfo.visibleRectPaddedByOuterGaps(forWorkspace: name))
+            root.normalizeBinaryTree(rect: workspaceMonitorInfo.visibleRectPaddedByOuterGaps(forWorkspace: name))
         } else if config.enableNormalizationOppositeOrientationForNestedContainers {
-            rootTilingContainer.normalizeOppositeOrientationForNestedContainers()
+            root.normalizeOppositeOrientationForNestedContainersRecursive(parentOrientation: nil)
         }
     }
 }
 
 extension TilingContainer {
-    @MainActor fileprivate func unbindEmptyAndAutoFlatten() {
-        // The scrolling root owns the viewport even when only one page remains. Sections and their row stay with one
-        // child (workspace-sections)
-        if let child = children.singleOrNil(), config.enableNormalizationFlattenContainers && !isScrollingRoot &&
-            section == nil && rowSections == nil && (child is TilingContainer || !isRootContainer)
-        {
+    /// This function has probably way too many responsibilities:
+    /// 1. It unbinds empty containers
+    /// 2. It flattens containers that contain only a single child (excluding the root container)
+    /// 3. It sets correct lifeStatus values
+    ///
+    /// todo: It's not clear what happens with mru in this function (does mru get rewritten by the recursive calls?).
+    ///       Is it O(n^2) complexity?
+    @MainActor fileprivate func unbindEmptyAndFlattenContainersRecursive() {
+        if isRootContainer { // Special logic for root node to keep it always bound
+            // The scrolling root owns the viewport even when only one page remains, and the row of sections stays
+            // a row with one section (workspace-sections)
+            if let child = children.singleOrNil() as? TilingContainer, config.enableNormalizationFlattenContainers &&
+                !isScrollingRoot && rowSections == nil
+            {
+                child.unbindFromParent()
+                for grandChild in child.children {
+                    let data = grandChild.unbindFromParent()
+                    grandChild.bind(to: self, adaptiveWeight: data.adaptiveWeight, index: INDEX_BIND_LAST)
+                }
+                self.copyFrom(child) // Upstream f337d700: the root takes the child's layout
+            }
+            for child in children {
+                (child as? TilingContainer)?.unbindEmptyAndFlattenContainersRecursive()
+            }
+            self.lifeStatus = .alive
+        } else if let child = children.singleOrNil(), config.enableNormalizationFlattenContainers && section == nil {
             child.unbindFromParent()
             let mru = parent?.mostRecentChild
-            let previousBinding = unbindFromParent()
+            let previousBinding = unbindFromParent() // Kill the current node
             child.bind(to: previousBinding.parent, adaptiveWeight: previousBinding.adaptiveWeight, index: previousBinding.index)
-            (child as? TilingContainer)?.unbindEmptyAndAutoFlatten()
+            (child as? TilingContainer)?.unbindEmptyAndFlattenContainersRecursive()
             if mru != self {
                 mru?.markAsMostRecentChild()
             } else {
@@ -29,13 +50,22 @@ extension TilingContainer {
             }
         } else if section != nil, config.enableNormalizationFlattenContainers, let child = children.singleOrNil() as? TilingContainer {
             absorb(child)
-            unbindEmptyAndAutoFlatten()
+            unbindEmptyAndFlattenContainersRecursive()
         } else {
+            var inhabitedChildrenCount = 0
             for child in children {
-                (child as? TilingContainer)?.unbindEmptyAndAutoFlatten()
+                (child as? TilingContainer)?.unbindEmptyAndFlattenContainersRecursive()
+                inhabitedChildrenCount += child.tilingTreeNodeCasesOrDie().isInhabited ? 1 : 0
             }
-            if children.isEmpty && !isRootContainer {
+            if children.isEmpty {
                 unbindFromParent()
+            }
+            if section != nil {
+                lifeStatus = .alive // A section is never flattened, and new windows go to it (workspace-sections)
+            } else if inhabitedChildrenCount == 1 && config.enableNormalizationFlattenContainers {
+                lifeStatus = .mustBeFlattened
+            } else {
+                lifeStatus = inhabitedChildrenCount > 0 ? .alive : .deadOrInvisible
             }
         }
     }

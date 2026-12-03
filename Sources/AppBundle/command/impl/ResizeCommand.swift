@@ -78,6 +78,13 @@ struct ResizeCommand: Command {
         let candidates = target.windowOrNil?.parentsWithSelf
             // workspace-sections: a section's width is the config's
             .filter { ($0.parent as? TilingContainer)?.layout == .tiles && ($0 as? TilingContainer)?.section == nil }
+            .filter {
+                guard let parent = $0.parent as? TilingContainer else { return false }
+                return switch parent.lifeStatus {
+                    case .alive: true
+                    case .mustBeFlattened, .deadOrInvisible: false
+                }
+            }
             ?? []
 
         if let direction = args.dimension.val.splitDirection {
@@ -121,10 +128,11 @@ struct ResizeCommand: Command {
             case .subtract(let unit): -CGFloat(unit)
         }
 
-        guard let childDiff = diff.div(parent.children.count - 1) else { return .fail }
-        parent.children.lazy
-            .filter { $0 != node }
-            .forEach { $0.setWeight(parent.orientation, $0.getWeight(parent.orientation) - childDiff) }
+        let inhabitedSiblings = parent.inhabitedChildren.filter { $0 != node }
+        guard let childDiff = diff.div(inhabitedSiblings.count) else { return .fail }
+        for sibling in inhabitedSiblings {
+            sibling.setWeight(parent.orientation, sibling.getWeight(parent.orientation) - childDiff)
+        }
 
         node.setWeight(orientation, node.getWeight(orientation) + diff)
         return .succ
@@ -144,9 +152,9 @@ extension ResizeCommand {
         let orientation = direction.orientation
         let node = candidates.first {
             guard let parent = $0.parent as? TilingContainer else { return false }
-            return parent.orientation == orientation && parent.children.count > 1
+            return parent.orientation == orientation && parent.inhabitedChildren.count > 1
         }
-        guard let node, let parent = node.parent as? TilingContainer, let index = node.ownIndex else {
+        guard let node, let parent = node.parent as? TilingContainer, let index = node.ownIndex(in: .inhabitedOnly) else {
             return .fail(io.err("There is no split to move in the '\(direction.rawValue)' direction"))
         }
         let amount: CGFloat
@@ -157,9 +165,10 @@ extension ResizeCommand {
         }
         // Positive delta moves the split right/down
         let delta = direction.isPositive ? amount : -amount
-        let (before, after): (TreeNode, TreeNode) = index < parent.children.count - 1
-            ? (node, parent.children[index + 1])
-            : (parent.children[index - 1], node)
+        let siblings = parent.inhabitedChildren
+        let (before, after): (TreeNode, TreeNode) = index < siblings.count - 1
+            ? (node, siblings[index + 1])
+            : (siblings[index - 1], node)
         let newBefore = before.getWeight(orientation) + delta
         let newAfter = after.getWeight(orientation) - delta
         if newBefore <= 0 || newAfter <= 0 { return .fail }

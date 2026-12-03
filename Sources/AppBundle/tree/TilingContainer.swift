@@ -4,7 +4,8 @@ import Common
 final class TilingContainer: TreeNode, NonLeafTreeNodeObject { // todo consider renaming to GenericContainer
     fileprivate var _orientation: Orientation
     var orientation: Orientation { _orientation }
-    var layout: Layout
+    private var _layout: Layout
+    var lifeStatus: TilingContainerLifeStatus = .alive // todo tighten its visibility
     /// workspace-sections: the name of the section this container is. Only children of a workspace's root are sections
     var section: String? = nil
     private var _scrollingIndex: Int = 0
@@ -13,10 +14,26 @@ final class TilingContainer: TreeNode, NonLeafTreeNodeObject { // todo consider 
         set { _scrollingIndex = max(0, newValue) }
     }
 
+    var layout: Layout {
+        get { _layout }
+        set(value) {
+            if isDebug && lifeStatus != .alive { die("Can't change layout of not alive TilingContainer") }
+            _layout = value
+        }
+    }
+
+    /// Upstream f337d700: the root takes over a single child container's layout when normalization flattens it
+    func copyFrom(_ other: TilingContainer) {
+        self._orientation = other.orientation
+        self._layout = other.layout
+        self.lifeStatus = other.lifeStatus
+        self.scrollingIndex = other.scrollingIndex
+    }
+
     @MainActor
     init(parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, _ orientation: Orientation, _ layout: Layout, index: Int) {
         self._orientation = orientation
-        self.layout = layout
+        self._layout = layout
         super.init(parent: parent, adaptiveWeight: adaptiveWeight, index: index)
     }
 
@@ -35,7 +52,8 @@ extension TilingContainer {
     var isRootContainer: Bool { parent is Workspace }
     var isScrollingRoot: Bool { isRootContainer && layout == .scrolling }
 
-    var maxScrollingIndex: Int { max(0, children.count - 2) }
+    /// Tombstones (background native tabs) take no page
+    var maxScrollingIndex: Int { max(0, inhabitedChildren.count - 2) }
 
     func clampScrollingIndex() {
         scrollingIndex = isScrollingRoot ? min(scrollingIndex, maxScrollingIndex) : 0
@@ -68,11 +86,11 @@ extension TilingContainer {
             case .left:
                 let nextIndex = max(0, scrollingIndex - 1)
                 scrollingIndex = nextIndex
-                return children.getOrNil(atIndex: nextIndex)?.findLeafWindowRecursive(snappedTo: .left)
+                return inhabitedChildren.getOrNil(atIndex: nextIndex)?.findInhabitedLeafWindowRecursive(snappedTo: .left)
             case .right:
                 let nextIndex = min(maxScrollingIndex, scrollingIndex + 1)
                 scrollingIndex = nextIndex
-                return children.getOrNil(atIndex: nextIndex + 1)?.findLeafWindowRecursive(snappedTo: .right)
+                return inhabitedChildren.getOrNil(atIndex: nextIndex + 1)?.findInhabitedLeafWindowRecursive(snappedTo: .right)
             case .up, .down:
                 return nil
         }
@@ -80,7 +98,7 @@ extension TilingContainer {
 
     @MainActor
     private func scrollingPageIndex(for window: Window) -> Int? {
-        window.parentsWithSelf.first(where: { $0.parent === self })?.ownIndex
+        window.parentsWithSelf.first(where: { $0.parent === self })?.ownIndex(in: .inhabitedOnly)
     }
 
     @MainActor
@@ -89,25 +107,24 @@ extension TilingContainer {
             return
         }
         if config.enableNormalizationOppositeOrientationForNestedContainers {
-            var orientation = targetOrientation
             parentsWithSelf
                 .filterIsInstance(of: TilingContainer.self)
-                .forEach {
-                    $0._orientation = orientation
-                    orientation = orientation.opposite
-                }
+                .forEach { $0._orientation.flip() }
         } else {
             _orientation = targetOrientation
         }
     }
 
-    func normalizeOppositeOrientationForNestedContainers() {
-        // A section's orientation is its own: the row of sections is always side by side (workspace-sections)
-        if section == nil && orientation == (parent as? TilingContainer)?.orientation {
-            _orientation = orientation.opposite
+    func normalizeOppositeOrientationForNestedContainersRecursive(parentOrientation: Orientation?) {
+        switch lifeStatus {
+            case .deadOrInvisible: return
+            // A section's orientation is its own: the row of sections is always side by side (workspace-sections)
+            case .alive where section != nil: break
+            case .alive: _orientation = parentOrientation?.opposite ?? orientation
+            case .mustBeFlattened: _orientation = parentOrientation ?? orientation
         }
         for child in children {
-            (child as? TilingContainer)?.normalizeOppositeOrientationForNestedContainers()
+            (child as? TilingContainer)?.normalizeOppositeOrientationForNestedContainersRecursive(parentOrientation: orientation)
         }
     }
 

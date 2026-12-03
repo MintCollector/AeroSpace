@@ -123,12 +123,12 @@ extension Window {
 }
 
 extension TilingContainer {
-    /// Children that take part in the layout. Windows still awaiting their `on-window-detected`
-    /// callbacks are left out: reserving space for a window that is about to be moved elsewhere
-    /// makes its siblings jump, and the space is handed back a moment later.
+    /// Children that take part in the layout: the inhabited ones (upstream's native-tab tombstones take no space).
+    /// Windows still awaiting their `on-window-detected` callbacks are left out too: reserving space for a window that
+    /// is about to be moved elsewhere makes its siblings jump, and the space is handed back a moment later.
     @MainActor
     private var layoutChildren: [TreeNode] {
-        children.filter { ($0 as? Window)?.isAwaitingOnWindowDetected != true }
+        inhabitedChildren.filter { ($0 as? Window)?.isAwaitingOnWindowDetected != true }
     }
 
     struct ChildFrame {
@@ -233,18 +233,18 @@ extension TilingContainer {
     /// Where each child of an `accordion` container goes. Pure.
     @MainActor
     func accordionFrames(_ point: CGPoint, width: CGFloat, height: CGFloat, virtual: Rect) -> [ChildFrame] {
-        guard let mostRecentChild else { return [] }
+        guard let mostRecentChild = mostRecentInhabitedChild else { return [] }
         let children = layoutChildren
         let mruIndex: Int = children.firstIndex { $0 === mostRecentChild } ?? 0
         let padding = CGFloat(config.accordionPadding)
         return children.enumerated().map { index, child in
             let (lPadding, rPadding): (CGFloat, CGFloat) = switch index {
-                case 0 where children.count == 1: (0, 0)
-                case 0:                           (0, padding)
-                case children.indices.last:       (padding, 0)
-                case mruIndex - 1:                (0, 2 * padding)
-                case mruIndex + 1:                (2 * padding, 0)
-                default:                          (padding, padding)
+                case 0 where inhabitedChildren.count == 1: (0, 0)
+                case 0:                                (0, padding)
+                case inhabitedChildren.indices.last:   (padding, 0)
+                case mruIndex - 1:                     (0, 2 * padding)
+                case mruIndex + 1:                     (2 * padding, 0)
+                default:                               (padding, padding)
             }
             return switch orientation {
                 case .h: ChildFrame(child: child, point: point + CGPoint(x: lPadding, y: 0),
@@ -275,17 +275,18 @@ extension TilingContainer {
     @MainActor
     fileprivate func layoutScrolling(_ point: CGPoint, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
         clampScrollingIndex()
-        switch children.count {
+        let pages = inhabitedChildren
+        switch pages.count {
             case 0:
                 return
             case 1:
-                try await children[0].layoutRecursive(point, width: width, height: height, virtual: virtual, context)
+                try await pages[0].layoutRecursive(point, width: width, height: height, virtual: virtual, context)
             default:
                 let rawGap = context.resolvedGaps.inner.horizontal.toDouble()
                 let peek = resolvedScrollingPeekWidth(viewportWidth: width, gap: rawGap, context)
                 let pageWidth = (width - peek) / 2
                 let lastVisibleIndex = scrollingIndex + (peek > 0 ? 2 : 1)
-                for (index, child) in children.enumerated() {
+                for (index, child) in pages.enumerated() {
                     // Park every page beyond the peek to avoid spilling onto adjacent monitors.
                     guard index >= scrollingIndex && index <= lastVisibleIndex else {
                         try await child.hideSubtree(in: context.hideCorner)
@@ -312,7 +313,7 @@ extension TilingContainer {
         let pageWidth = (viewportWidth - peek) / 2
         // Invalid geometry keeps the original two-page layout. The gap must leave a visible sliver,
         // and each full page must remain wider than both the peek and its padding.
-        guard scrollingIndex + 2 < children.count,
+        guard scrollingIndex + 2 < inhabitedChildren.count,
               !context.suppressScrollingPeek,
               gap >= 0,
               peek > gap / 2,

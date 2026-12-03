@@ -1,5 +1,6 @@
 @testable import AppBundle
 import AppKit
+import Common
 
 final class TestWindow: Window, CustomStringConvertible {
     private var _rect: Rect?
@@ -8,7 +9,7 @@ final class TestWindow: Window, CustomStringConvertible {
     private var customTitle: String?
 
     @MainActor
-    private init(_ id: UInt32, _ app: any AbstractApp, _ parent: NonLeafTreeNodeObject, _ adaptiveWeight: CGFloat, _ rect: Rect?, _ customTitle: String?) {
+    private init(_ id: OpaqueWindowId, _ app: any AbstractApp, _ parent: NonLeafTreeNodeObject, _ adaptiveWeight: CGFloat, _ rect: Rect?, _ customTitle: String?) {
         _rect = rect ?? Rect(topLeftX: 0, topLeftY: 0, width: 100, height: 100)
         self.customTitle = customTitle
         super.init(id: id, app, lastFloatingSize: nil, parent: parent, adaptiveWeight: adaptiveWeight, index: INDEX_BIND_LAST)
@@ -17,7 +18,7 @@ final class TestWindow: Window, CustomStringConvertible {
     @discardableResult
     @MainActor
     static func new(
-        id: UInt32,
+        id: OpaqueWindowId,
         parent: NonLeafTreeNodeObject,
         adaptiveWeight: CGFloat = 1,
         rect: Rect? = nil,
@@ -43,6 +44,8 @@ final class TestWindow: Window, CustomStringConvertible {
     }
 
     override func getTitle(_ cm: CancellationMode) async throws -> String { customTitle ?? description }
+    /// Tests key the WindowServer snapshot by the window's own id
+    override var nativeWindowId: UInt32? { UInt32(windowId.rawId) }
 
     func setTitleForTests(_ newTitle: String?) {
         customTitle = newTitle
@@ -69,4 +72,8 @@ final class TestWindow: Window, CustomStringConvertible {
             height: size?.height ?? cur.height,
         )
     }
+}
+
+extension OpaqueWindowId: ExpressibleByIntegerLiteral {
+    public init(integerLiteral value: UInt64) { self.init(value) }
 }

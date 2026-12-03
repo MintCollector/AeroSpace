@@ -1,7 +1,7 @@
 import Foundation
 import Common
 
-@MainActor private var lastKnownNativeFocusedWindowId: UInt32? = nil
+@MainActor private var lastKnownNativeFocusedWindowId: OpaqueWindowId? = nil
 @MainActor var lastWindowDestroyedDate: Date = .distantPast
 
 private func parentKindLabel(_ window: Window?) -> String {
@@ -36,7 +36,7 @@ func focusLog(_ msg: String) {
 /// Alternative names: takeFocusFromMacOs, syncFocusFromMacOs
 @MainActor func updateFocusCache(_ nativeFocused: Window?, now: Date = Date()) {
     if nativeFocused?.parent is MacosPopupWindowsContainer {
-        focusLog("[focus-cache] skip popup window \(nativeFocused?.windowId ?? 0)")
+        focusLog("[focus-cache] skip popup window \(nativeFocused?.windowId.description ?? "nil")")
         return
     }
     if let macWindow = nativeFocused as? MacWindow,
@@ -47,8 +47,8 @@ func focusLog(_ msg: String) {
         return
     }
     if nativeFocused?.windowId != lastKnownNativeFocusedWindowId {
-        let oldId = lastKnownNativeFocusedWindowId.map(String.init) ?? "nil"
-        let newId = nativeFocused.map { String($0.windowId) } ?? "nil"
+        let oldId = lastKnownNativeFocusedWindowId?.description ?? "nil"
+        let newId = nativeFocused?.windowId.description ?? "nil"
         let app = nativeFocused?.app.name ?? "?"
         let bundleId = nativeFocused?.app.rawAppBundleId ?? "?"
         let nativeWs = nativeFocused?.toLiveFocusOrNil()?.workspace.name ?? "nil"
@@ -105,7 +105,7 @@ func focusLog(_ msg: String) {
 // MARK: - 'no-focus' suppression ([[on-window-detected]] rules with no-focus = true)
 
 struct NoFocusSuppressionEntry {
-    let restoreWindowId: UInt32?
+    let restoreWindowId: OpaqueWindowId?
     let pid: pid_t
     let deadline: Date
 }
@@ -113,7 +113,7 @@ struct NoFocusSuppressionEntry {
 let noFocusSuppressionTtl: TimeInterval = 1.0
 /// windowId of the detected window -> suppression entry.
 /// Expired entries are dropped lazily in updateFocusCache.
-@MainActor var noFocusSuppression: [UInt32: NoFocusSuppressionEntry] = [:]
+@MainActor var noFocusSuppression: [OpaqueWindowId: NoFocusSuppressionEntry] = [:]
 
 /// Called from onWindowDetected when a matched rule has 'no-focus = true'.
 /// For noFocusSuppressionTtl seconds, native focus grabs by `window` are refused and bounced
@@ -124,7 +124,7 @@ let noFocusSuppressionTtl: TimeInterval = 1.0
     let modelFocusedId = globalFocus.windowOrNil?.windowId
     // If the detected window has already grabbed the model focus (activation raced detection),
     // the pre-steal focus lives in prevFocus. Otherwise the current focus is the restore target.
-    let restoreWindowId: UInt32? = modelFocusedId == window.windowId
+    let restoreWindowId: OpaqueWindowId? = modelFocusedId == window.windowId
         ? prevFocus?.windowOrNil?.windowId
         : modelFocusedId
     noFocusSuppression[window.windowId] = NoFocusSuppressionEntry(
@@ -132,7 +132,7 @@ let noFocusSuppressionTtl: TimeInterval = 1.0
         pid: window.app.pid,
         deadline: now.addingTimeInterval(noFocusSuppressionTtl),
     )
-    focusLog("[focus-cache] no-focus armed for window \(window.windowId) (app: \(window.app.name ?? "?")), restore target: \(restoreWindowId.map(String.init) ?? "nil")")
+    focusLog("[focus-cache] no-focus armed for window \(window.windowId) (app: \(window.app.name ?? "?")), restore target: \(restoreWindowId.map(\.description) ?? "nil")")
     // The steal already happened before the rule armed. updateFocusCache won't re-fire for this
     // window (lastKnownNativeFocusedWindowId already adopted it), so undo the grab right away.
     if modelFocusedId == window.windowId, let restore = restoreWindowId.flatMap({ Window.get(byId: $0) }) {
@@ -148,7 +148,7 @@ let noFocusSuppressionTtl: TimeInterval = 1.0
 /// pre-arming, the app can steal focus unopposed in that gap. Only rules decidable from the app
 /// alone pre-arm (app-id / app-name matchers); window-title / workspace conditioned rules and
 /// command matchers arm at detection as usual. Detection later refreshes the entry (and its TTL).
-@MainActor func preArmNoFocusSuppression(windowId: UInt32, pid: pid_t, appBundleId: String?, appName: String?, now: Date = Date()) {
+@MainActor func preArmNoFocusSuppression(windowId: OpaqueWindowId, pid: pid_t, appBundleId: String?, appName: String?, now: Date = Date()) {
     if noFocusSuppression[windowId] != nil { return }
     let matches = config.onWindowDetected.contains { callback in
         guard callback.noFocus, case .legacy(let matcher) = callback.matcher else { return false }
@@ -161,7 +161,7 @@ let noFocusSuppressionTtl: TimeInterval = 1.0
         pid: pid,
         deadline: now.addingTimeInterval(noFocusSuppressionTtl),
     )
-    focusLog("[focus-cache] no-focus pre-armed for window \(windowId) (bundle: \(appBundleId ?? "?")), restore target: \(restoreWindowId.map(String.init) ?? "nil")")
+    focusLog("[focus-cache] no-focus pre-armed for window \(windowId) (bundle: \(appBundleId ?? "?")), restore target: \(restoreWindowId.map(\.description) ?? "nil")")
 }
 
 extension LegacyWindowDetectedCallbackMatcher {
@@ -193,8 +193,8 @@ extension LegacyWindowDetectedCallbackMatcher {
 /// but it first does an AX round-trip to the stealing app (getNativeFocusedWindow) which can
 /// take hundreds of ms on a busy app — this path reacts in the notification itself.
 /// Match by windowId when the AX event carries the window, or by pid on app activation.
-@MainActor func fastBounceNoFocusSuppression(windowId: UInt32?, pid: pid_t?, now: Date = Date()) {
-    let suppressedWindowId: UInt32? = if let windowId, noFocusSuppression[windowId] != nil {
+@MainActor func fastBounceNoFocusSuppression(windowId: OpaqueWindowId?, pid: pid_t?, now: Date = Date()) {
+    let suppressedWindowId: OpaqueWindowId? = if let windowId, noFocusSuppression[windowId] != nil {
         windowId
     } else if let pid {
         noFocusSuppression.first { $0.value.pid == pid }?.key

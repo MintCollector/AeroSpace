@@ -2,9 +2,7 @@ import AppKit
 import Common
 
 open class Window: TreeNode, Hashable {
-    // var (not let) so native-tab reconciliation can re-point a surviving window to the
-    // active tab's window id when macOS reassigns it. See MacWindow.adoptNativeTabWindowId.
-    var windowId: UInt32
+    let windowId: OpaqueWindowId
     let app: any AbstractApp
     var lastFloatingSize: CGSize?
     /// The window is already bound to the tree, but its `on-window-detected` callbacks haven't
@@ -28,6 +26,7 @@ open class Window: TreeNode, Hashable {
     var isFullscreen: Bool = false
     var noOuterGapsInFullscreen: Bool = false
     var layoutReason: LayoutReason = .standard
+    var lifeStatus: WindowLifeStatus = .alive
     var isExplicitlyUnmanaged: Bool = false
     /// workspace-sections: the section the window was in when its workspace last normalized. It goes back there when it
     /// tiles again, and to the same section of another workspace
@@ -38,17 +37,21 @@ open class Window: TreeNode, Hashable {
     private var rectBeforeHide: Rect?
 
     @MainActor
-    init(id: UInt32, _ app: any AbstractApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {
+    init(id: OpaqueWindowId, _ app: any AbstractApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {
         self.windowId = id
         self.app = app
         self.lastFloatingSize = lastFloatingSize
         super.init(parent: parent, adaptiveWeight: adaptiveWeight, index: index)
     }
 
-    @MainActor static func get(byId windowId: UInt32) -> Window? { // todo make non optional
+    @MainActor static func get(byId windowId: OpaqueWindowId) -> Window? { // todo make non optional
         isUnitTest
             ? Workspace.all.flatMap { $0.allLeafWindowsRecursive }.first(where: { $0.windowId == windowId })
             : MacWindow.allWindowsMap[windowId]
+    }
+
+    @MainActor static func get(byNativeId nativeWindowId: UInt32, pid: pid_t) -> Window? {
+        MacApp.allAppsMap[pid]?.opaqueWindowId(of: nativeWindowId).flatMap { get(byId: $0) }
     }
 
     @MainActor
@@ -65,6 +68,9 @@ open class Window: TreeNode, Hashable {
     @MainActor func nativeFocus() { die("Not implemented") }
     /// Raise the window to the top of its app's z-order without activating the app or changing focus.
     @MainActor func nativeRaise() {} // best-effort, no-op for non-mac windows
+    /// macOS's own number for the window (CGWindowID), the key of the WindowServer snapshot. `windowId` is
+    /// AeroSpace's own
+    @MainActor var nativeWindowId: UInt32? { nil }
     func getAxRect(_ cm: CancellationMode) async throws -> Rect? { die("Not implemented") }
     func getCenter(_ cm: CancellationMode) async throws -> CGPoint? { try await getAxRect(cm)?.center }
 

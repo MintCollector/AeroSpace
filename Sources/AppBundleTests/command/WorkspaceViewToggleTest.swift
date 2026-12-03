@@ -49,8 +49,8 @@ final class WorkspaceViewToggleTest: XCTestCase {
 
         let children = ws1.rootTilingContainer.children
         assertEquals(children.count, 2)
-        assertEquals((children[0] as! Window).windowId, UInt32(1))
-        assertEquals((children[1] as! Window).windowId, UInt32(2))
+        assertEquals((children[0] as! Window).windowId, OpaqueWindowId(1))
+        assertEquals((children[1] as! Window).windowId, OpaqueWindowId(2))
     }
 
     func testToggleOnPrependsWhenDonorLessThanHost() {
@@ -68,8 +68,8 @@ final class WorkspaceViewToggleTest: XCTestCase {
 
         let children = ws2.rootTilingContainer.children
         assertEquals(children.count, 2)
-        assertEquals((children[0] as! Window).windowId, UInt32(1))
-        assertEquals((children[1] as! Window).windowId, UInt32(2))
+        assertEquals((children[0] as! Window).windowId, OpaqueWindowId(1))
+        assertEquals((children[1] as! Window).windowId, OpaqueWindowId(2))
     }
 
     // MARK: - Toggle OFF
@@ -91,8 +91,8 @@ final class WorkspaceViewToggleTest: XCTestCase {
 
         assertEquals(ws1.rootTilingContainer.children.count, 1)
         assertEquals(ws2.rootTilingContainer.children.count, 1)
-        assertEquals((ws1.rootTilingContainer.children[0] as! Window).windowId, UInt32(1))
-        assertEquals((ws2.rootTilingContainer.children[0] as! Window).windowId, UInt32(2))
+        assertEquals((ws1.rootTilingContainer.children[0] as! Window).windowId, OpaqueWindowId(1))
+        assertEquals((ws2.rootTilingContainer.children[0] as! Window).windowId, OpaqueWindowId(2))
         assertEquals(ws1.viewToggledStates.count, 0)
     }
 
@@ -228,7 +228,7 @@ final class WorkspaceViewToggleTest: XCTestCase {
     func testParseViewToggle() {
         testParseSingleCommandSucc(
             "workspace --view-toggle 2",
-            WorkspaceCmdArgs(rawArgs: []).copy(\.viewToggle, true).copy(\.target, .initialized(.direct(.parse("2").getOrDie()))),
+            WorkspaceCmdArgs(rawArgs: []).with(\.viewToggle, true).with(\.target, .initialized(.direct(.parse("2").getOrDie()))),
         )
     }
 

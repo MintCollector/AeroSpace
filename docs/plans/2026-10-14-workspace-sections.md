@@ -78,8 +78,8 @@ Made with James:
 Defaults chosen in planning; James can change any at approval:
 1. **Where windows go.**
    - A new window goes to the `default` section unless a rule moves it.
-   - A window keeps its section when it moves to another workspace or monitor (`move-node-to-workspace`, `alt-1…5`,
-     `proj hop`), unless `--section` says otherwise.
+   - A window keeps its section when it moves to another workspace or monitor (`move-node-to-workspace`, `alt-1…5`),
+     unless `--section` says otherwise.
    - It also goes back to its section when it tiles again after floating, minimized, a hidden app or native
      fullscreen (`Window.lastSection`).
 2. **Collapse** defaults to `true`: an empty section gives its width to the others.

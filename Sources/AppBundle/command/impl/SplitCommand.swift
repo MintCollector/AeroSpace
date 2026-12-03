@@ -27,7 +27,7 @@ struct SplitCommand: Command {
                 if parent.layout == .scrolling && orientation != .h {
                     return .fail(io.err("The scrolling layout is always horizontal"))
                 }
-                if parent.children.count == 1 {
+                if parent.inhabitedChildren.count == 1 {
                     parent.changeOrientation(orientation)
                 } else {
                     let data = window.unbindFromParent()

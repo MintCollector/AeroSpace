@@ -50,7 +50,7 @@ final class RuleRecheckTest: XCTestCase {
         assertNotEquals(snapshot("a"), floating)
     }
 
-    private func detect(id: UInt32, title: String) async -> TestWindow {
+    private func detect(id: OpaqueWindowId, title: String) async -> TestWindow {
         let window = TestWindow.new(id: id, parent: Workspace.get(byName: name).rootTilingContainer, title: title)
         await runOnWindowDetected(ifConventional: window)
         return window

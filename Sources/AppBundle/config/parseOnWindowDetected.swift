@@ -1,6 +1,6 @@
 import Common
 
-struct WindowDetectedCallback: ConvenienceMutable, Equatable {
+struct WindowDetectedCallback: Withable, Equatable {
     var matcher: WindowDetectedCallbackMatcher = .command(.empty)
     var checkFurtherCallbacks: Bool = false
     var noFocus: Bool = false
@@ -46,7 +46,7 @@ enum RuleRecheck: String, CaseIterable, Equatable, Sendable {
     case everyChange = "every-change"
 }
 
-struct LegacyWindowDetectedCallbackMatcher: ConvenienceMutable, Equatable {
+struct LegacyWindowDetectedCallbackMatcher: Withable, Equatable {
     var appIds: [String]?
     var appIdRegexSubstring: CaseInsensitiveRegex?
     var appNameRegexSubstring: CaseInsensitiveRegex?

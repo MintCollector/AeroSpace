@@ -90,7 +90,7 @@ func restoreTreeRecursive(
     frozenContainer: FrozenContainer,
     parent: NonLeafTreeNodeObject,
     index: Int,
-    lookup: (UInt32) -> Window?,
+    lookup: (OpaqueWindowId) -> Window?,
 ) -> Bool {
     let container = TilingContainer(
         parent: parent,
