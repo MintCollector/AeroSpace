@@ -142,22 +142,11 @@ func refreshModel_nonCancellable() async {
 private func refresh() async throws {
     // Garbage collect terminated apps and windows before working with all windows
     let mapping = try await MacApp.refreshAllAndGetAliveWindowIds(frontmostAppBundleId: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
-    for (app, result) in mapping {
-        for group in result.nativeTabGroups {
-            try await MacWindow.reconcileNativeTabGroup(group, macApp: app)
-        }
-    }
-    let aliveWindowIds = mapping.values.flatMap(\.aliveWindowIds).toSet()
-    let inactiveNativeTabWindowIds = mapping.values.flatMap { $0.nativeTabGroups.flatMap(\.inactiveWindowIds) }.toSet()
+    let aliveWindowIds = mapping.values.flatMap { $0 }.toSet()
 
     for window in MacWindow.allWindows {
         if !aliveWindowIds.contains(window.windowId) {
-            // An inactive native-tab sibling isn't a real close — discard it without caching/events.
-            if inactiveNativeTabWindowIds.contains(window.windowId) {
-                window.discardNativeTabSidecar()
-            } else {
-                window.garbageCollect(skipClosedWindowsCache: false)
-            }
+            window.garbageCollect(skipClosedWindowsCache: false)
         }
     }
     // Register windows in spatial (left→right, top→bottom) order so the fallback placement path
@@ -165,11 +154,9 @@ private func refresh() async throws {
     // dictionary key order. The cache-restore path overrides this when it has a record. The sort is
     // global across all apps because a workspace's windows interleave by screen position, not by app.
     let cgSnapshot = readCgWindowSnapshot()
-    let toRegister = mapping.flatMap { app, result in
-        result.aliveWindowIds.map { (app: app, windowId: $0, groups: result.nativeTabGroups) }
-    }
+    let toRegister = mapping.flatMap { app, windowIds in windowIds.map { (app: app, windowId: $0) } }
     for entry in sortedForRegistration(toRegister, rectOf: { cgSnapshot[$0.windowId]?.rect }) {
-        try await MacWindow.getOrRegister(windowId: entry.windowId, macApp: entry.app, nativeTabGroups: entry.groups)
+        try await MacWindow.getOrRegister(windowId: entry.windowId, macApp: entry.app)
     }
 
     // Garbage collect workspaces after apps, because workspaces contain apps.
