@@ -38,4 +38,11 @@ final class WorkspaceTest: XCTestCase {
         Workspace.garbageCollectUnusedWorkspaces()
         try await hideNonStickyWindows(of: [garbage], monitors: globalUnsortedMonitorInfos)
     }
+
+    func testGarbageCollectedWorkspaceFallsBackToTheMainMonitor() {
+        // Code that held the workspace across an await may still ask for its monitor
+        let garbage = Workspace.get(byName: "a")
+        Workspace.garbageCollectUnusedWorkspaces()
+        assertEquals(garbage.workspaceMonitorInfo.rect.topLeftCorner, mainMonitorInfo.rect.topLeftCorner)
+    }
 }
