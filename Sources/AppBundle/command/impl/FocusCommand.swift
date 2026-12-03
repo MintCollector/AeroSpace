@@ -28,7 +28,10 @@ struct FocusCommand: Command {
                 restoreFloatingWindows(floatingWindows: floatingWindows, workspace: target.workspace)
             }
         }
+        return _run(target, io)
+    }
 
+    @MainActor private func _run(_ target: LiveFocus, _ io: CmdIo) -> BinaryExitCode {
         switch args.target {
             case .direction(let direction):
                 let window = target.windowOrNil
@@ -134,10 +137,19 @@ struct FocusCommand: Command {
     defer {
         mruBefore?.markAsMostRecentChild()
     }
-    var _floatingWindows: [FloatingWindowData] = []
+    // Upstream 8b7447e5: read every center before unbinding anything, so no window sits unbound
+    // across an await
+    var floatingWindowsWithTheirCenters: [(Window, CGPoint)] = []
     for window in workspace.floatingWindows {
         // todo bug: we shouldn't access ax api here. What if the window was moved but it wasn't committed to ax yet?
         guard let center = try? await window.getCenter(.nonCancellable) else { continue }
+        floatingWindowsWithTheirCenters.append((window, center))
+    }
+
+    var _floatingWindows: [FloatingWindowData] = []
+    for (window, center) in floatingWindowsWithTheirCenters {
+        // The AX awaits above can let the window move or close
+        guard window.parent === workspace.floatingWindowsContainer else { continue }
 
         let tilingParent: TilingContainer
         let index: Int
@@ -147,7 +159,7 @@ struct FocusCommand: Command {
         if let target = center.coerce(in: workspace.workspaceMonitor.visibleRectPaddedByOuterGaps(forWorkspace: workspace.name))?
             .findWindowRecursively(in: workspace.rootTilingContainer, virtual: true, fullscreenCoversAll: false)
         {
-            guard let targetCenter = try? await target.getCenter(.nonCancellable) else { continue }
+            guard let targetCenter = target.lastAppliedLayoutVirtualRect?.center else { continue }
             guard let _tilingParent = target.parent as? TilingContainer else { continue }
             tilingParent = _tilingParent
             index = switch tilingParent.layout {
@@ -165,8 +177,6 @@ struct FocusCommand: Command {
             tilingParent = workspace.rootTilingContainer
         }
 
-        // AX awaits above can let the window move or close before we unbind it
-        guard window.parent === workspace.floatingWindowsContainer else { continue }
         let data = window.unbindFromParent()
         let floatingWindowData = FloatingWindowData(
             window: window,
