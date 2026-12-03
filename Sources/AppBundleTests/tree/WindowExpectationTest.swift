@@ -1,12 +1,14 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 private let testAppId = "bobko.AeroSpace.test-app"
 
 @MainActor
-final class WindowExpectationTest: XCTestCase {
-    override func setUp() async throws {
+@Suite(.serializedGlobally)
+final class WindowExpectationTest {
+    init() {
         setUpWorkspacesForTests()
         resetFocusCacheState()
     }
@@ -31,7 +33,7 @@ final class WindowExpectationTest: XCTestCase {
         return workspace
     }
 
-    func testClaimsWindowAndRunsCommands() async {
+    @Test func testClaimsWindowAndRunsCommands() async {
         let workspace = setUpFocusedWindow()
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 10)
         let detected = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
@@ -44,7 +46,7 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(pendingWindowExpectations.isEmpty, true)
     }
 
-    func testReplacesConfigRules() async {
+    @Test func testReplacesConfigRules() async {
         let workspace = setUpFocusedWindow()
         config.onWindowDetected = [moveRule(to: "Y")]
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 10)
@@ -55,7 +57,7 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(detected.nodeWorkspace?.name, "X")
     }
 
-    func testOneShot() async {
+    @Test func testOneShot() async {
         let workspace = setUpFocusedWindow()
         config.onWindowDetected = [moveRule(to: "Y")]
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 10)
@@ -69,7 +71,7 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(next.nodeWorkspace?.name, "Y")
     }
 
-    func testNonMatchingWindowPassesThrough() async {
+    @Test func testNonMatchingWindowPassesThrough() async {
         let workspace = setUpFocusedWindow()
         config.onWindowDetected = [moveRule(to: "Y")]
         armWindowExpectation(
@@ -85,7 +87,7 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(pendingWindowExpectations.count, 1)
     }
 
-    func testTitleCondition() async {
+    @Test func testTitleCondition() async {
         let workspace = setUpFocusedWindow()
         let matcher = LegacyWindowDetectedCallbackMatcher(appId: testAppId, windowTitleRegexSubstring: CaseInsensitiveRegex.new("PR #23").getOrDie())
         armWindowExpectation(matcher: matcher, commands: commands("move-node-to-workspace X"), timeout: 10)
@@ -100,7 +102,7 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(pendingWindowExpectations.isEmpty, true)
     }
 
-    func testFifo() async {
+    @Test func testFifo() async {
         let workspace = setUpFocusedWindow()
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 10)
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace Z"), timeout: 10)
@@ -114,7 +116,7 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(second.nodeWorkspace?.name, "Z")
     }
 
-    func testExpiredExpectationIsDroppedAndDoesNotClaim() async {
+    @Test func testExpiredExpectationIsDroppedAndDoesNotClaim() async {
         let workspace = setUpFocusedWindow()
         let t0 = Date()
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 1, now: t0)
@@ -126,7 +128,7 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(pendingWindowExpectations.isEmpty, true)
     }
 
-    func testPreArmDoesNotConsume() {
+    @Test func testPreArmDoesNotConsume() {
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 10)
 
         assertEquals(preArmWindowExpectations(windowId: 9, pid: 1, appBundleId: testAppId, appName: nil), true)
@@ -135,7 +137,7 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(pendingWindowExpectations.count, 1)
     }
 
-    func testPreArmWithTitleOnlyExpectation() {
+    @Test func testPreArmWithTitleOnlyExpectation() {
         let matcher = LegacyWindowDetectedCallbackMatcher(windowTitleRegexSubstring: CaseInsensitiveRegex.new("PR #23").getOrDie())
         armWindowExpectation(matcher: matcher, commands: commands("move-node-to-workspace X"), timeout: 10)
 
@@ -145,7 +147,7 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(pendingWindowExpectations.count, 1)
     }
 
-    func testPreArmIgnoresNonMatchingApp() {
+    @Test func testPreArmIgnoresNonMatchingApp() {
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 10)
 
         assertEquals(preArmWindowExpectations(windowId: 9, pid: 1, appBundleId: "com.other", appName: nil), false)
@@ -164,7 +166,7 @@ final class WindowExpectationTest: XCTestCase {
         )
     }
 
-    func testActivationOfExpectedAppBouncesBack() {
+    @Test func testActivationOfExpectedAppBouncesBack() {
         _ = setUpFocusedWindow()
         armExpectingOtherApp()
 
@@ -174,14 +176,14 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(pendingWindowExpectations.count, 1) // Doesn't consume
     }
 
-    func testActivationOfOtherAppIsLeftAlone() {
+    @Test func testActivationOfOtherAppIsLeftAlone() {
         _ = setUpFocusedWindow()
         armExpectingOtherApp()
 
         assertEquals(bounceExpectedAppActivation(pid: 42, appBundleId: "com.other", appName: nil), false)
     }
 
-    func testTitleOnlyExpectationDoesNotGuardActivation() {
+    @Test func testTitleOnlyExpectationDoesNotGuardActivation() {
         _ = setUpFocusedWindow()
         let matcher = LegacyWindowDetectedCallbackMatcher(windowTitleRegexSubstring: CaseInsensitiveRegex.new("PR #23").getOrDie())
         armWindowExpectation(matcher: matcher, commands: commands("move-node-to-workspace X"), timeout: 10)
@@ -189,7 +191,7 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(bounceExpectedAppActivation(pid: 42, appBundleId: "com.anything", appName: nil), false)
     }
 
-    func testActivationWithSuppressionEntryIsLeftToFastBounce() {
+    @Test func testActivationWithSuppressionEntryIsLeftToFastBounce() {
         _ = setUpFocusedWindow()
         armExpectingOtherApp()
         assertEquals(preArmWindowExpectations(windowId: 9, pid: 42, appBundleId: "com.expected", appName: nil), true)
@@ -197,14 +199,14 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(bounceExpectedAppActivation(pid: 42, appBundleId: "com.expected", appName: nil), false)
     }
 
-    func testActivationOfFocusedAppIsLeftAlone() {
+    @Test func testActivationOfFocusedAppIsLeftAlone() {
         _ = setUpFocusedWindow() // The focused window belongs to TestApp
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 10)
 
         assertEquals(bounceExpectedAppActivation(pid: TestApp.shared.pid, appBundleId: testAppId, appName: nil), false)
     }
 
-    func testActivationAfterExpiryIsLeftAlone() {
+    @Test func testActivationAfterExpiryIsLeftAlone() {
         _ = setUpFocusedWindow()
         let t0 = Date()
         armExpectingOtherApp(now: t0, timeout: 1)
@@ -214,7 +216,7 @@ final class WindowExpectationTest: XCTestCase {
 
     // MARK: - --focus
 
-    func testFocusModeMovesThenFocuses() async {
+    @Test func testFocusModeMovesThenFocuses() async {
         let workspace = setUpFocusedWindow()
         config.onWindowDetected = [moveRule(to: "Y")]
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 10, takeFocus: true)
@@ -229,7 +231,7 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(pendingWindowExpectations.isEmpty, true)
     }
 
-    func testFocusModeClearsShieldPreArmedForAnotherExpectation() async {
+    @Test func testFocusModeClearsShieldPreArmedForAnotherExpectation() async {
         let workspace = setUpFocusedWindow()
         let otherTitle = LegacyWindowDetectedCallbackMatcher(appId: testAppId, windowTitleRegexSubstring: CaseInsensitiveRegex.new("never").getOrDie())
         armWindowExpectation(matcher: otherTitle, commands: commands("move-node-to-workspace Z"), timeout: 10)
@@ -245,7 +247,7 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(pendingWindowExpectations.count, 1) // The title-conditioned one is still waiting
     }
 
-    func testFocusModeDoesNotPreArm() {
+    @Test func testFocusModeDoesNotPreArm() {
         armWindowExpectation(matcher: appMatcher, commands: commands("move-node-to-workspace X"), timeout: 10, takeFocus: true)
 
         assertEquals(preArmWindowExpectations(windowId: 9, pid: 1, appBundleId: testAppId, appName: nil), false)
@@ -253,7 +255,7 @@ final class WindowExpectationTest: XCTestCase {
         assertEquals(noFocusSuppression[9] == nil, true)
     }
 
-    func testFocusModeDoesNotGuardActivation() {
+    @Test func testFocusModeDoesNotGuardActivation() {
         _ = setUpFocusedWindow()
         armWindowExpectation(
             matcher: LegacyWindowDetectedCallbackMatcher(appId: "com.expected"),

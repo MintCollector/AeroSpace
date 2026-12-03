@@ -1,13 +1,16 @@
 @testable import AppBundle
+import AppKit
 import Common
-import XCTest
+import Testing
 
-final class AxWindowKindTest: XCTestCase {
-    func test() throws {
+@MainActor
+@Suite(.serializedGlobally)
+struct AxWindowKindTest {
+    @Test func test() throws {
         try checkAxDumpsRecursive(projectRoot.appending(path: "./axDumps"))
     }
 
-    func testEmacsFloatingChildFrameIsPopup() {
+    @Test func testEmacsFloatingChildFrameIsPopup() {
         let window = syntheticWindow(
             windowId: 11964,
             subrole: kAXFloatingWindowSubrole,
@@ -15,16 +18,16 @@ final class AxWindowKindTest: XCTestCase {
         )
         let app = syntheticApp(focusedWindowId: 11963)
 
-        XCTAssertEqual(
+        assertEquals(
             window.getWindowType(axApp: app, .emacs, .regular, .normalWindow),
             .popup,
         )
         // isDialogHeuristic is moot for popups (isWindowHeuristic already filters them out);
         // in isolation the non-standard subrole reads as dialog, matching the axDumps fixtures.
-        XCTAssertEqual(window.isDialogHeuristic(.emacs, .normalWindow), true)
+        assertEquals(window.isDialogHeuristic(.emacs, .normalWindow), true)
     }
 
-    func testEmacsStandardWindowRemainsWindow() {
+    @Test func testEmacsStandardWindowRemainsWindow() {
         let window = syntheticWindow(
             windowId: 11963,
             subrole: kAXStandardWindowSubrole,
@@ -34,11 +37,11 @@ final class AxWindowKindTest: XCTestCase {
         )
         let app = syntheticApp(focusedWindowId: 11963)
 
-        XCTAssertEqual(
+        assertEquals(
             window.getWindowType(axApp: app, .emacs, .regular, .normalWindow),
             .window,
         )
-        XCTAssertEqual(window.isDialogHeuristic(.emacs, .normalWindow), false)
+        assertEquals(window.isDialogHeuristic(.emacs, .normalWindow), false)
     }
 }
 
@@ -101,7 +104,7 @@ private func syntheticApp(focusedWindowId: UInt32) -> [String: Json] {
 }
 
 extension [String: Json]: AxUiElementMock {
-    public func get<Attr>(_ attr: Attr) -> Attr.T? where Attr: ReadableAttr {
+    public func getIndividual<Attr>(_ attr: Attr) -> Attr.T? where Attr: ReadableAttr {
         guard let value = self[attr.key] else {
             return isSynthetic ? dieT("\(self) doesn't contain \(attr.key)") : nil
         }

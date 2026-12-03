@@ -3,9 +3,9 @@ import Common
 
 final class TilingContainer: TreeNode, NonLeafTreeNodeObject { // todo consider renaming to GenericContainer
     fileprivate var _orientation: Orientation
-    var orientation: Orientation { _orientation }
     private var _layout: Layout
     var lifeStatus: TilingContainerLifeStatus = .alive // todo tighten its visibility
+    var orientation: Orientation { _orientation }
     /// workspace-sections: the name of the section this container is. Only children of a workspace's root are sections
     var section: String? = nil
     private var _scrollingIndex: Int = 0

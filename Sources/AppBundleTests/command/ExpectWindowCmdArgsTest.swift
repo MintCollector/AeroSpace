@@ -1,42 +1,45 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
-final class ExpectWindowCmdArgsTest: XCTestCase {
-    func testParseAppIdAndCommands() {
+@MainActor
+@Suite(.serializedGlobally)
+final class ExpectWindowCmdArgsTest {
+    @Test func testParseAppIdAndCommands() {
         let args = parseExpectWindow("expect-window --app-id com.x -- 'layout floating' 'exec-and-forget echo hi'")
         assertEquals(args.appId, "com.x")
         assertEquals(args.commands, ["layout floating", "exec-and-forget echo hi"])
         assertEquals(args.timeoutSeconds, nil)
     }
 
-    func testParseTitleRegexAndTimeout() {
+    @Test func testParseTitleRegexAndTimeout() {
         let args = parseExpectWindow(#"expect-window --window-title-regex-substring 'PR #\d+' --timeout 5"#)
         assertEquals(args.windowTitleRegexSubstring?.origin, #"PR #\d+"#)
         assertEquals(args.timeoutSeconds, 5)
         assertEquals(args.takeFocus, false)
     }
 
-    func testParseFocus() {
+    @Test func testParseFocus() {
         let args = parseExpectWindow("expect-window --app-id com.x --focus -- 'move-node-to-workspace 3'")
         assertEquals(args.takeFocus, true)
         assertEquals(args.commands, ["move-node-to-workspace 3"])
     }
 
-    func testZeroCommandsIsValid() {
+    @Test func testZeroCommandsIsValid() {
         let args = parseExpectWindow("expect-window --app-id com.x")
         assertEquals(args.commands, [])
     }
 
-    func testNoConditionsFails() {
+    @Test func testNoConditionsFails() {
         assertEquals(
             parseCommand("expect-window -- 'layout floating'").errorOrNil,
             "At least one of --app-id, --app-name-regex-substring, --window-title-regex-substring is required",
         )
     }
 
-    func testInvalidRegexFails() {
-        XCTAssertNotNil(parseCommand("expect-window --app-name-regex-substring '('").errorOrNil)
+    @Test func testInvalidRegexFails() {
+        #expect(parseCommand("expect-window --app-name-regex-substring '('").errorOrNil != nil)
     }
 }
 

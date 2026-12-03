@@ -6,8 +6,11 @@ import Foundation
     Task.startUnstructured {
         initTerminationHandler()
         unsafe _isCli = false
+        unsafe _isUnitTest = false
         initServerArgs()
         await waitForAccessibilityPermission_nonCancellable()
+        // todo: set the global timeout once we get rid of closedWindowsCache
+        // AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 1)
         if isDebug {
             await toggleReleaseServerIfDebug(.off)
             interceptTermination(SIGINT)

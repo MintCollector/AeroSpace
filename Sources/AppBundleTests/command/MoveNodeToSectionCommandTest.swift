@@ -1,19 +1,21 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class MoveNodeToSectionCommandTest: XCTestCase {
-    override func setUp() async throws { setUpWorkspacesForTests() }
+@Suite(.serializedGlobally)
+final class MoveNodeToSectionCommandTest {
+    init() { setUpWorkspacesForTests() }
 
-    func testParse() {
+    @Test func testParse() {
         testParseSingleCommandSucc("move-node-to-section left", MoveNodeToSectionCmdArgs(rawArgs: [], section: "left"))
         // Lateinit's == holds for any two values: check the section itself
         assertEquals((parseCommand("move-node-to-section left").cmdOrNil?.singleCmdOrNil as? MoveNodeToSectionCommand)?.args.section.val, "left")
         assertNotNil(parseCommand("move-node-to-section").errorOrNil)
     }
 
-    func testMoveToASection() async {
+    @Test func testMoveToASection() async {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         workspace.makeSection("main").apply {
@@ -29,7 +31,7 @@ final class MoveNodeToSectionCommandTest: XCTestCase {
         ]))
     }
 
-    func testAlreadyInTheSection() async {
+    @Test func testAlreadyInTheSection() async {
         setUpSections()
         assertTrue(TestWindow.new(id: 1, parent: Workspace.get(byName: "a").makeSection("main")).focusWindow())
         let result = await run("move-node-to-section main")
@@ -38,7 +40,7 @@ final class MoveNodeToSectionCommandTest: XCTestCase {
         assertEquals(await run("move-node-to-section --fail-if-noop main").exitCode.rawValue, 2)
     }
 
-    func testFailures() async {
+    @Test func testFailures() async {
         setUpSections(workspaces: ["a"])
         let a = Workspace.get(byName: "a")
         assertTrue(TestWindow.new(id: 1, parent: a.makeSection("main")).focusWindow())

@@ -137,57 +137,52 @@ struct FocusCommand: Command {
     defer {
         mruBefore?.markAsMostRecentChild()
     }
-    // Upstream 8b7447e5: read every center before unbinding anything, so no window sits unbound
-    // across an await
-    var floatingWindowsWithTheirCenters: [(Window, CGPoint)] = []
-    for window in workspace.floatingWindows {
-        // todo bug: we shouldn't access ax api here. What if the window was moved but it wasn't committed to ax yet?
-        guard let center = try? await window.getCenter(.nonCancellable) else { continue }
-        floatingWindowsWithTheirCenters.append((window, center))
-    }
-
-    var _floatingWindows: [FloatingWindowData] = []
-    for (window, center) in floatingWindowsWithTheirCenters {
-        // The AX awaits above can let the window move or close
-        guard window.parent === workspace.floatingWindowsContainer else { continue }
-
-        let tilingParent: TilingContainer
-        let index: Int
-        // Ours: per-workspace outer gaps. Upstream: findIn -> findWindowRecursively, which gained
-        // fullscreenCoversAll (false here -- this projects floating windows into the tiling tree,
-        // it is not the focus-follows-mouse hit test).
-        if let target = center.coerce(in: workspace.workspaceMonitorInfo.visibleRectPaddedByOuterGaps(forWorkspace: workspace.name))?
-            .findWindowRecursively(in: workspace.rootTilingContainer, virtual: true, fullscreenCoversAll: false)
-        {
-            guard let targetCenter = target.lastAppliedLayoutVirtualRect?.center else { continue }
-            guard let _tilingParent = target.parent as? TilingContainer else { continue }
-            tilingParent = _tilingParent
-            index = switch tilingParent.layout {
-                case .tiles, .scrolling:
-                    center.getProjection(tilingParent.orientation) >= targetCenter.getProjection(tilingParent.orientation)
-                        ? target.ownIndex(in: .all).orDie() + 1
-                        : target.ownIndex(in: .all).orDie()
-                case .accordion, .tabs:
-                    center.getProjection(tilingParent.orientation) >= targetCenter.getProjection(tilingParent.orientation)
-                        ? tilingParent.children.count
-                        : 0
-            }
-        } else {
-            index = 0
-            tilingParent = workspace.rootTilingContainer
+    let floatingWindowsWithTheirCenters = try? await workspace.floatingWindows
+        .mapConcurrentlyOnMain(.nonCancellable) { @MainActor @Sendable window in
+            // todo bug: we shouldn't access ax api here. What if the window was moved but it wasn't committed to ax yet?
+            (try? await window.getCenter(.nonCancellable)).map { (window, $0) }
         }
+        .filterNotNil()
+    guard let floatingWindowsWithTheirCenters else { return [] }
 
-        let data = window.unbindFromParent()
-        let floatingWindowData = FloatingWindowData(
-            window: window,
-            center: center,
-            tilingParent: tilingParent,
-            adaptiveWeight: data.adaptiveWeight,
-            index: index,
-        )
-        _floatingWindows.append(floatingWindowData)
-    }
-    let floatingWindows: [FloatingWindowData] = _floatingWindows.sortedBy { $0.center.getProjection($0.tilingParent.orientation) }.reversed()
+    let floatingWindows: [FloatingWindowData] = floatingWindowsWithTheirCenters
+        .filter { $0.0.parent === workspace.floatingWindowsContainer }
+        .compactMap { (window, center) -> FloatingWindowData? in
+            let tilingParent: TilingContainer
+            let index: Int
+            // Ours: per-workspace outer gaps
+            if let target = center.coerce(in: workspace.workspaceMonitorInfo.visibleRectPaddedByOuterGaps(forWorkspace: workspace.name))?
+                .findWindowRecursively(in: workspace.rootTilingContainer, virtual: true, fullscreenCoversAll: false)
+            {
+                guard let targetCenter = target.lastAppliedLayoutVirtualRect?.center else { return nil }
+                guard let _tilingParent = target.parent as? TilingContainer else { return nil }
+                tilingParent = _tilingParent
+                index = switch tilingParent.layout {
+                    case .tiles, .scrolling:
+                        center.getProjection(tilingParent.orientation) >= targetCenter.getProjection(tilingParent.orientation)
+                            ? target.ownIndex(in: .all).orDie() + 1
+                            : target.ownIndex(in: .all).orDie()
+                    case .accordion, .tabs:
+                        center.getProjection(tilingParent.orientation) >= targetCenter.getProjection(tilingParent.orientation)
+                            ? tilingParent.children.count
+                            : 0
+                }
+            } else {
+                index = 0
+                tilingParent = workspace.rootTilingContainer
+            }
+
+            let data = window.unbindFromParent()
+            return FloatingWindowData(
+                window: window,
+                center: center,
+                tilingParent: tilingParent,
+                adaptiveWeight: data.adaptiveWeight,
+                index: index,
+            )
+        }
+        .sortedBy { $0.center.getProjection($0.tilingParent.orientation) }
+        .reversed()
 
     for floating in floatingWindows { // Make floating windows be seen as tiling
         floating.window.bind(to: floating.tilingParent, adaptiveWeight: 1, index: floating.index)
@@ -207,7 +202,7 @@ struct FocusCommand: Command {
 
 private struct FloatingWindowData {
     let window: Window
-    let center: CGPoint
+    let center: Point
 
     let tilingParent: TilingContainer
     let adaptiveWeight: CGFloat

@@ -1,12 +1,14 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class WorkspaceSectionsTest: XCTestCase {
-    override func setUp() async throws { setUpWorkspacesForTests() }
+@Suite(.serializedGlobally)
+final class WorkspaceSectionsTest {
+    init() { setUpWorkspacesForTests() }
 
-    func testOnlyTheListedWorkspacesHaveSections() {
+    @Test func testOnlyTheListedWorkspacesHaveSections() {
         setUpSections(workspaces: ["a"])
         assertNotNil(Workspace.get(byName: "a").sections)
         assertNil(Workspace.get(byName: "b").sections)
@@ -14,7 +16,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         assertNil(Workspace.get(byName: "a").sections)
     }
 
-    func testASectionTakesItsPlaceInTheRow() {
+    @Test func testASectionTakesItsPlaceInTheRow() {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         TestWindow.new(id: 3, parent: workspace.makeSection("right"))
@@ -25,7 +27,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         assertEquals(workspace.sectionContainer(named: "right")?.children.count, 1)
     }
 
-    func testWindowsGoToTheDefaultSectionUnlessTheirsExists() {
+    @Test func testWindowsGoToTheDefaultSectionUnlessTheirsExists() {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         assertEquals(workspace.sectionForWindows(nil).section, "main")
@@ -33,7 +35,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         assertEquals(workspace.sectionForWindows("gone").section, "main") // A section the config dropped
     }
 
-    func testANewSectionIsOrientedByItsSlot() {
+    @Test func testANewSectionIsOrientedByItsSlot() {
         setUpSections()
         config.defaultRootContainerOrientation = .auto
         let workspace = Workspace.get(byName: "a")
@@ -44,7 +46,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         assertEquals(workspace.makeSection("right").orientation, .v) // 480 wide
     }
 
-    func testASectionWithOneWindowTakesItsSlotsOrientation() {
+    @Test func testASectionWithOneWindowTakesItsSlotsOrientation() {
         // e.g. made on the laptop, where main was narrow, then shown on the ultrawide
         setUpSections()
         config.defaultRootContainerOrientation = .vertical
@@ -60,7 +62,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.section("main", .v_tiles([.window(1), .window(2)]))]))
     }
 
-    func testTheWorkspacesLayoutIsTheDefaultSections() {
+    @Test func testTheWorkspacesLayoutIsTheDefaultSections() {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         assertTrue(workspace.rootLayoutContainer === workspace.rootTilingContainer) // No sections yet
@@ -70,7 +72,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         assertEquals(workspace.rootLayoutContainer.section, "main")
     }
 
-    func testWindowsInTheRootGoToASection() {
+    @Test func testWindowsInTheRootGoToASection() {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspace.rootTilingContainer) // e.g. dragged onto the empty part of a monitor
@@ -82,7 +84,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         ]))
     }
 
-    func testASectionKeepsItsOnlyWindowAndTheRowItsOnlySection() {
+    @Test func testASectionKeepsItsOnlyWindowAndTheRowItsOnlySection() {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspace.makeSection("left"))
@@ -90,7 +92,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.section("left", .h_tiles([.window(1)]))]))
     }
 
-    func testAnEmptySectionGoes() {
+    @Test func testAnEmptySectionGoes() {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         _ = workspace.makeSection("left")
@@ -99,7 +101,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.section("main", .h_tiles([.window(1)]))]))
     }
 
-    func testASectionTakesOverItsOnlyContainer() {
+    @Test func testASectionTakesOverItsOnlyContainer() {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         workspace.makeSection("main").apply {
@@ -114,7 +116,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         ]))
     }
 
-    func testSectionsKeepTheirOrientation() {
+    @Test func testSectionsKeepTheirOrientation() {
         // Opposite orientations would make every section of the side-by-side row vertical
         setUpSections()
         let workspace = Workspace.get(byName: "a")
@@ -128,7 +130,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         ]))
     }
 
-    func testSectionsFollowTheConfigOrderAndMerge() {
+    @Test func testSectionsFollowTheConfigOrderAndMerge() {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         let root = workspace.rootTilingContainer
@@ -146,7 +148,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         ]))
     }
 
-    func testWithoutSectionsTheyAreOrdinaryContainers() {
+    @Test func testWithoutSectionsTheyAreOrdinaryContainers() {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspace.makeSection("left"))
@@ -160,7 +162,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(2), .window(3)]))
     }
 
-    func testWindowsRememberTheirSection() {
+    @Test func testWindowsRememberTheirSection() {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         let window = TestWindow.new(id: 1, parent: workspace.makeSection("left"))
@@ -168,28 +170,28 @@ final class WorkspaceSectionsTest: XCTestCase {
         assertEquals(window.lastSection, "left")
     }
 
-    func testSectionsCutTheRowByTheirWidths() {
+    @Test func testSectionsCutTheRowByTheirWidths() {
         setUpSections()
         let rects = sectionedWorkspace(["left", "main", "right"]).previewLayoutRects()
         assertEquals(ids.map { rects[$0]?.topLeftX }, [0, 480, 1440])
         assertEquals(ids.map { rects[$0]?.width }, [480, 960, 480])
     }
 
-    func testAnEmptySectionGivesItsWidthAway() {
+    @Test func testAnEmptySectionGivesItsWidthAway() {
         setUpSections()
         let rects = sectionedWorkspace(["main"]).previewLayoutRects()
         assertEquals(rects[2]?.topLeftX, 0)
         assertEquals(rects[2]?.width, 1920)
     }
 
-    func testAnEmptySectionThatDoesntCollapseKeepsItsSlot() {
+    @Test func testAnEmptySectionThatDoesntCollapseKeepsItsSlot() {
         setUpSections(collapse: ["right": false])
         let rects = sectionedWorkspace(["main"]).previewLayoutRects()
         assertEquals(rects[2]?.topLeftX, 0)
         assertEquals(rects[2]?.width, 1440) // main 2 + left's 1, right keeps its 1
     }
 
-    func testAnEmptySectionsWidthGoesToTheDefaultSection() {
+    @Test func testAnEmptySectionsWidthGoesToTheDefaultSection() {
         // The side sections keep their width: main takes what an empty one gives away
         setUpSections()
         let rects = sectionedWorkspace(["left", "main"]).previewLayoutRects()
@@ -197,14 +199,14 @@ final class WorkspaceSectionsTest: XCTestCase {
         assertEquals([1, 2].map { rects[$0]?.width }, [480, 1440])
     }
 
-    func testWithoutTheDefaultSectionTheWidthIsShared() {
+    @Test func testWithoutTheDefaultSectionTheWidthIsShared() {
         setUpSections()
         let rects = sectionedWorkspace(["left", "right"]).previewLayoutRects()
         assertEquals([1, 3].map { rects[$0]?.topLeftX }, [0, 960])
         assertEquals([1, 3].map { rects[$0]?.width }, [960, 960])
     }
 
-    func testSectionsAreApartByTheInnerGap() {
+    @Test func testSectionsAreApartByTheInnerGap() {
         setUpSections()
         config.gaps = Gaps(inner: .init(vertical: 10, horizontal: 10), outer: .init(left: 0, bottom: 0, top: 0, right: 0))
         let rects = sectionedWorkspace(["left", "main", "right"]).previewLayoutRects()
@@ -212,7 +214,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         assertEquals(ids.map { rects[$0]?.width }, [475, 950, 475])
     }
 
-    func testLayoutPutsWindowsInTheirSections() async throws {
+    @Test func testLayoutPutsWindowsInTheirSections() async throws {
         setUpSections()
         let workspace = sectionedWorkspace(["main", "right"])
         _ = try await workspace.layoutWorkspace()
@@ -221,7 +223,7 @@ final class WorkspaceSectionsTest: XCTestCase {
         assertEquals(right.width, 480)
     }
 
-    func testTheClosedWindowsCacheKeepsSections() {
+    @Test func testTheClosedWindowsCacheKeepsSections() {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         let left = TestWindow.new(id: 1, parent: workspace.makeSection("left"))

@@ -1,12 +1,14 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class ListWorkspacesTest: XCTestCase {
-    override func setUp() async throws { setUpWorkspacesForTests() }
+@Suite(.serializedGlobally)
+struct ListWorkspacesTest {
+    init() { setUpWorkspacesForTests() }
 
-    func testParse() {
+    @Test func testParse() {
         assertNotNil(parseCommand("list-workspaces --all").cmdOrNil)
         assertNil(parseCommand("list-workspaces --all --visible").cmdOrNil)
         assertNil(parseCommand("list-workspaces --focused --visible").cmdOrNil)
@@ -26,7 +28,7 @@ final class ListWorkspacesTest: XCTestCase {
         assertNotNil(parseCommand("list-workspaces --all --format ' %{all} ' --json").cmdOrNil)
     }
 
-    func testRunAll() async {
+    @Test func testRunAll() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
         let result = await parseCommand("list-workspaces --all").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -36,7 +38,7 @@ final class ListWorkspacesTest: XCTestCase {
         assertEquals(result.stdout, ["a", "b", "setUpWorkspacesForTests"])
     }
 
-    func testRunVisible() async {
+    @Test func testRunVisible() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         let result = await parseCommand("list-workspaces --monitor all --visible").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -44,7 +46,7 @@ final class ListWorkspacesTest: XCTestCase {
         assertEquals(result.stdout, ["setUpWorkspacesForTests"])
     }
 
-    func testRunInvisible() async {
+    @Test func testRunInvisible() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
         let result = await parseCommand("list-workspaces --monitor all --visible no").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -52,7 +54,7 @@ final class ListWorkspacesTest: XCTestCase {
         assertEquals(result.stdout, ["a", "b"])
     }
 
-    func testRunEmpty() async {
+    @Test func testRunEmpty() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         _ = Workspace.get(byName: "b") // empty (no windows)
         let result = await parseCommand("list-workspaces --monitor all --empty").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -60,7 +62,7 @@ final class ListWorkspacesTest: XCTestCase {
         assertEquals(result.stdout, ["b", "setUpWorkspacesForTests"])
     }
 
-    func testRunNonEmpty() async {
+    @Test func testRunNonEmpty() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         _ = Workspace.get(byName: "b") // empty
         let result = await parseCommand("list-workspaces --monitor all --empty no").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -68,7 +70,7 @@ final class ListWorkspacesTest: XCTestCase {
         assertEquals(result.stdout, ["a"])
     }
 
-    func testRunFocusedAlias() async {
+    @Test func testRunFocusedAlias() async {
         // The initial focused workspace is "setUpWorkspacesForTests" (visible on the focused monitor).
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         let result = await parseCommand("list-workspaces --focused").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -77,7 +79,7 @@ final class ListWorkspacesTest: XCTestCase {
         assertEquals(result.stdout, ["setUpWorkspacesForTests"])
     }
 
-    func testRunMonitorFocused() async {
+    @Test func testRunMonitorFocused() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         let result = await parseCommand("list-workspaces --monitor focused").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -85,14 +87,14 @@ final class ListWorkspacesTest: XCTestCase {
         assertEquals(result.stdout, ["a", "setUpWorkspacesForTests"])
     }
 
-    func testRunInvalidMonitor() async {
+    @Test func testRunInvalidMonitor() async {
         let result = await parseCommand("list-workspaces --monitor 99").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)
         assertEquals(result.stdout, [])
         assertEquals(result.stderr, ["Invalid monitor ID: 99"])
     }
 
-    func testRunCount() async {
+    @Test func testRunCount() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
         let result = await parseCommand("list-workspaces --all --count").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -100,7 +102,7 @@ final class ListWorkspacesTest: XCTestCase {
         assertEquals(result.stdout, ["3"])
     }
 
-    func testRunJson() async {
+    @Test func testRunJson() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         let result = await parseCommand("list-workspaces --all --format '%{workspace}' --json").cmdOrDie.run(.defaultEnv, .emptyStdin)
         let expected = JSONEncoder.aeroSpaceDefault.encodeToString([
@@ -111,7 +113,7 @@ final class ListWorkspacesTest: XCTestCase {
         assertEquals(result.stdout, [expected])
     }
 
-    func testWorkspaceRootOrientationVariable() {
+    @Test func testWorkspaceRootOrientationVariable() {
         Workspace.get(byName: name).rootTilingContainer.apply {
             $0.changeOrientation(.h)
             let workspace = Workspace.get(byName: name)

@@ -32,7 +32,7 @@ open class Window: TreeNode, Hashable {
     /// tiles again, and to the same section of another workspace
     var lastSection: String? = nil
     var lastFocusedAt: UInt64 = 0 // Monotonically increasing value, 0 means never focused
-    private var prevUnhiddenProportionalPositionInsideWorkspaceRect: CGPoint?
+    private var prevUnhiddenProportionalPositionInsideWorkspaceRect: Point?
     /// Where the window was on screen when it was hidden in a corner. Read only while `isHiddenInCorner`
     private var rectBeforeHide: Rect?
 
@@ -63,8 +63,14 @@ open class Window: TreeNode, Hashable {
 
     func getAxSize(_ cm: CancellationMode) async throws -> CGSize? { die("Not implemented") }
     func getTitle(_ cm: CancellationMode) async throws -> String { die("Not implemented") }
+
     func isMacosFullscreen(_ cm: CancellationMode) async throws -> Bool { false }
-    func isMacosMinimized(_ cm: CancellationMode) async throws -> Bool { false } // todo replace with enum MacOsWindowNativeState { normal, fullscreen, invisible }
+    func isMacosMinimized(_ cm: CancellationMode) async throws -> Bool { false }
+    func getMacosWindowNativeState(_ cm: CancellationMode) async throws -> MacosWindowNativeState {
+        if try await isMacosFullscreen(cm) { return .nativeFullscreen }
+        if try await isMacosMinimized(cm) { return .nativeMinimized }
+        return .normal
+    }
     @MainActor func nativeFocus() { die("Not implemented") }
     /// Raise the window to the top of its app's z-order without activating the app or changing focus.
     @MainActor func nativeRaise() {} // best-effort, no-op for non-mac windows
@@ -72,9 +78,9 @@ open class Window: TreeNode, Hashable {
     /// AeroSpace's own
     @MainActor var nativeWindowId: UInt32? { nil }
     func getAxRect(_ cm: CancellationMode) async throws -> Rect? { die("Not implemented") }
-    func getCenter(_ cm: CancellationMode) async throws -> CGPoint? { try await getAxRect(cm)?.center }
+    func getCenter(_ cm: CancellationMode) async throws -> Point? { try await getAxRect(cm)?.center }
 
-    func setAxFrame(_ topLeft: CGPoint?, _ size: CGSize?) { die("Not implemented") }
+    func setAxFrame(_ topLeft: Point?, _ size: CGSize?) { die("Not implemented") }
 
     /// Save the current window position so it can be restored later by unhideFromCorner.
     /// Returns false when current AX/screen state is unsafe, so caller must not move the window to a hide corner.
@@ -106,12 +112,12 @@ open class Window: TreeNode, Hashable {
         return true
     }
 
-    private func floatingPositionSnapshot(windowRect: Rect, workspaceRect: Rect, visibleRect: Rect) -> CGPoint? {
+    private func floatingPositionSnapshot(windowRect: Rect, workspaceRect: Rect, visibleRect: Rect) -> Point? {
         if workspaceRect.width <= 0 || workspaceRect.height <= 0 { return nil }
 
         let topLeftCorner = windowRect.topLeftCorner
         let absolutePoint = topLeftCorner - workspaceRect.topLeftCorner
-        let snapshot = CGPoint(x: absolutePoint.x / workspaceRect.width, y: absolutePoint.y / workspaceRect.height)
+        let snapshot = Point(x: absolutePoint.x / workspaceRect.width, y: absolutePoint.y / workspaceRect.height)
 
         // Reject positions that look like AeroSpace hide corners.
         // Hide corners place window's top-left at visible monitor bottom edge, sometimes outside X bounds.
@@ -133,18 +139,18 @@ open class Window: TreeNode, Hashable {
         // Don't move a floating window to a hide corner unless we know how to restore it.
         guard try await saveFloatingPositionIfNeeded() else { return }
         guard !screenSleepWakeInProgress else { return }
-        let p: CGPoint
+        let p: Point
         switch corner {
             case .bottomLeftCorner:
                 guard let s = try await getAxSize(.cancellable) else { fallthrough }
                 // Zoom will jump off if you do one pixel offset https://github.com/nikitabobko/AeroSpace/issues/527
                 // todo this ad hoc won't be necessary once I implement optimization suggested by Zalim
-                let onePixelOffset = app.rawAppBundleId == KnownBundleId.zoom.rawValue ? .zero : CGPoint(x: 1, y: -1)
-                p = nodeMonitorInfo.visibleRect.bottomLeftCorner + onePixelOffset + CGPoint(x: -s.width, y: 0)
+                let onePixelOffset = app.rawAppBundleId == KnownBundleId.zoom.rawValue ? .zero : Point(x: 1, y: -1)
+                p = nodeMonitorInfo.visibleRect.bottomLeftCorner + onePixelOffset + Point(x: -s.width, y: 0)
             case .bottomRightCorner:
                 // Zoom will jump off if you do one pixel offset https://github.com/nikitabobko/AeroSpace/issues/527
                 // todo this ad hoc won't be necessary once I implement optimization suggested by Zalim
-                let onePixelOffset = app.rawAppBundleId == KnownBundleId.zoom.rawValue ? .zero : CGPoint(x: 1, y: 1)
+                let onePixelOffset = app.rawAppBundleId == KnownBundleId.zoom.rawValue ? .zero : Point(x: 1, y: 1)
                 p = nodeMonitorInfo.visibleRect.bottomRightCorner - onePixelOffset
         }
         lastAppliedLayoutPhysicalRect = nil
@@ -205,6 +211,12 @@ open class Window: TreeNode, Hashable {
             .coerce(in: workspaceRect.minY ... max(workspaceRect.minY, workspaceRect.maxY - windowHeight))
         return Rect(topLeftX: x, topLeftY: y, width: windowWidth, height: windowHeight)
     }
+}
+
+enum MacosWindowNativeState: Sendable {
+    case normal
+    case nativeMinimized
+    case nativeFullscreen
 }
 
 enum LayoutReason: Equatable {

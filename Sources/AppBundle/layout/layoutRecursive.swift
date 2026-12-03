@@ -17,7 +17,7 @@ extension Workspace {
 
 extension TreeNode {
     @MainActor
-    fileprivate func layoutRecursive(_ point: CGPoint, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
+    fileprivate func layoutRecursive(_ point: Point, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
         let physicalRect = Rect(topLeftX: point.x, topLeftY: point.y, width: width, height: height)
         switch nodeCases {
             case .monitor(let it):
@@ -30,11 +30,16 @@ extension TreeNode {
                 try await workspace.rootTilingContainer.layoutRecursive(point, width: width, height: height, virtual: virtual, context)
                 try await workspace.floatingWindowsContainer.layoutRecursive(point, width: width, height: height, virtual: virtual, context)
             case .floatingWindowsContainer(let container):
-                for window in container.children.filterIsInstance(of: Window.self) {
-                    if window.isAwaitingOnWindowDetected { continue }
+                let windows = container.children.filterIsInstance(of: Window.self).filter { !$0.isAwaitingOnWindowDetected }
+                // Unhide first: a window hidden in the corner would report the corner as its rect
+                for window in windows { window.unhideFromCorner() }
+                // todo make it parallel among different workspaces. Get rid of 'try await'
+                let cm = CancellationMode.cancellable
+                let rects = try await windows.mapConcurrentlyOnMain(cm) { try await $0.getAxRect(cm) } // Probably not idempotent
+                for (window, windowRect) in zip(windows, rects) {
                     window.lastAppliedLayoutPhysicalRect = nil
                     window.lastAppliedLayoutVirtualRect = nil
-                    try await window.layoutFloatingWindow(context) // todo make it parallel. Get rid of 'try await'
+                    window.layoutFloatingWindow(context, windowRect)
                 }
             case .window(let window):
                 if window.isAwaitingOnWindowDetected { break }
@@ -83,10 +88,8 @@ extension TreeNode {
 
 extension Window {
     @MainActor
-    fileprivate func layoutFloatingWindow(_ context: LayoutContext) async throws {
-        unhideFromCorner()
+    fileprivate func layoutFloatingWindow(_ context: LayoutContext, _ windowRect: Rect?) {
         let workspace = context.workspace
-        let windowRect = try await getAxRect(.cancellable) // Probably not idempotent
         let currentMonitor = windowRect?.center.monitorApproximation
         // Dialogs can inherit an off-screen position even when they belong to the active workspace.
         if let currentMonitor, let windowRect,
@@ -105,7 +108,7 @@ extension Window {
             newX = newX.coerce(in: workspaceRect.minX ... max(workspaceRect.minX, workspaceRect.maxX - windowWidth))
             newY = newY.coerce(in: workspaceRect.minY ... max(workspaceRect.minY, workspaceRect.maxY - windowHeight))
 
-            setAxFrame(CGPoint(x: newX, y: newY), nil)
+            setAxFrame(Point(x: newX, y: newY), nil)
         }
         if isFullscreen {
             layoutFullscreen(context)
@@ -133,7 +136,7 @@ extension TilingContainer {
 
     struct ChildFrame {
         let child: TreeNode
-        let point: CGPoint
+        let point: Point
         let width: CGFloat
         let height: CGFloat
         let virtual: Rect
@@ -144,7 +147,7 @@ extension TilingContainer {
     /// Where each child of a `tiles` container goes. Pure: weights are read, not normalized in place.
     /// The caller applies `weight` when it is laying out for real.
     @MainActor
-    func tileFrames(_ point: CGPoint, width: CGFloat, height: CGFloat, virtual: Rect,
+    func tileFrames(_ point: Point, width: CGFloat, height: CGFloat, virtual: Rect,
                     gaps: ResolvedGaps, maxWindowWidth: CGFloat?) -> [ChildFrame]
     {
         var point = point
@@ -165,7 +168,7 @@ extension TilingContainer {
                 let gap = rawGap - (i == 0 ? rawGap / 2 : 0) - (i == lastIndex ? rawGap / 2 : 0)
                 totalOccupied += min(adjustedWeight, maxWidth + gap)
             }
-            point = CGPoint(x: point.x + (width - totalOccupied) / 2, y: point.y)
+            point = Point(x: point.x + (width - totalOccupied) / 2, y: point.y)
         }
 
         var frames: [ChildFrame] = []
@@ -205,7 +208,7 @@ extension TilingContainer {
     /// empty section that collapses gives its width to the default section, one that doesn't keeps an empty slot
     /// (`WorkspaceSections.slots`). Slots are apart by the inner gap, like tiles. The row's width is `virtual`'s. Pure
     @MainActor
-    func sectionFrames(_ point: CGPoint, height: CGFloat, virtual: Rect, gaps: ResolvedGaps,
+    func sectionFrames(_ point: Point, height: CGFloat, virtual: Rect, gaps: ResolvedGaps,
                        sections: WorkspaceSections) -> [ChildFrame]
     {
         var shown: [String: TilingContainer] = [:]
@@ -221,7 +224,7 @@ extension TilingContainer {
             let slot = slots[i].rect
             return ChildFrame(
                 child: container,
-                point: CGPoint(x: point.x + slot.topLeftX - virtual.topLeftX + left, y: point.y),
+                point: Point(x: point.x + slot.topLeftX - virtual.topLeftX + left, y: point.y),
                 width: slot.width - left - right,
                 height: height,
                 virtual: slot,
@@ -232,7 +235,7 @@ extension TilingContainer {
 
     /// Where each child of an `accordion` container goes. Pure.
     @MainActor
-    func accordionFrames(_ point: CGPoint, width: CGFloat, height: CGFloat, virtual: Rect) -> [ChildFrame] {
+    func accordionFrames(_ point: Point, width: CGFloat, height: CGFloat, virtual: Rect) -> [ChildFrame] {
         guard let mostRecentChild = mostRecentInhabitedChild else { return [] }
         let children = layoutChildren
         let mruIndex: Int = children.firstIndex { $0 === mostRecentChild } ?? 0
@@ -240,23 +243,23 @@ extension TilingContainer {
         return children.enumerated().map { index, child in
             let (lPadding, rPadding): (CGFloat, CGFloat) = switch index {
                 case 0 where inhabitedChildren.count == 1: (0, 0)
-                case 0:                                (0, padding)
-                case inhabitedChildren.indices.last:   (padding, 0)
-                case mruIndex - 1:                     (0, 2 * padding)
-                case mruIndex + 1:                     (2 * padding, 0)
-                default:                               (padding, padding)
+                case 0:                                    (0, padding)
+                case inhabitedChildren.indices.last:       (padding, 0)
+                case mruIndex - 1:                         (0, 2 * padding)
+                case mruIndex + 1:                         (2 * padding, 0)
+                default:                                   (padding, padding)
             }
             return switch orientation {
-                case .h: ChildFrame(child: child, point: point + CGPoint(x: lPadding, y: 0),
+                case .h: ChildFrame(child: child, point: point + Point(x: lPadding, y: 0),
                                     width: width - rPadding - lPadding, height: height, virtual: virtual, weight: 0)
-                case .v: ChildFrame(child: child, point: point + CGPoint(x: 0, y: lPadding),
+                case .v: ChildFrame(child: child, point: point + Point(x: 0, y: lPadding),
                                     width: width, height: height - lPadding - rPadding, virtual: virtual, weight: 0)
             }
         }
     }
 
     @MainActor
-    fileprivate func layoutTiles(_ point: CGPoint, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
+    fileprivate func layoutTiles(_ point: Point, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
         for f in tileFrames(point, width: width, height: height, virtual: virtual,
                             gaps: context.resolvedGaps, maxWindowWidth: context.maxWindowWidth)
         {
@@ -266,14 +269,14 @@ extension TilingContainer {
     }
 
     @MainActor
-    fileprivate func layoutAccordion(_ point: CGPoint, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
+    fileprivate func layoutAccordion(_ point: Point, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
         for f in accordionFrames(point, width: width, height: height, virtual: virtual) {
             try await f.child.layoutRecursive(f.point, width: f.width, height: f.height, virtual: f.virtual, context)
         }
     }
 
     @MainActor
-    fileprivate func layoutScrolling(_ point: CGPoint, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
+    fileprivate func layoutScrolling(_ point: Point, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
         clampScrollingIndex()
         let pages = inhabitedChildren
         switch pages.count {
@@ -297,7 +300,7 @@ extension TilingContainer {
                     let lPadding = index == scrollingIndex ? 0 : rawGap / 2
                     let rPadding = index == lastVisibleIndex ? 0 : rawGap / 2
                     try await child.layoutRecursive(
-                        CGPoint(x: physicalX + lPadding, y: point.y),
+                        Point(x: physicalX + lPadding, y: point.y),
                         width: pageWidth - lPadding - rPadding,
                         height: height,
                         virtual: Rect(topLeftX: virtualX, topLeftY: virtual.topLeftY, width: pageWidth, height: height),
@@ -323,7 +326,7 @@ extension TilingContainer {
     }
 
     @MainActor
-    fileprivate func layoutTabs(_ point: CGPoint, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
+    fileprivate func layoutTabs(_ point: Point, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
         guard let activeChild = mostRecentChild ?? children.first else { return }
         let headerHeight = TabHeaderMetrics.height
         let hasVisibleHeader = width >= TabHeaderMetrics.minTabWidth && height > headerHeight + 1
@@ -392,7 +395,7 @@ extension TilingContainer {
         for child in children where child != activeChild {
             try await child.hideSubtree(in: context.hideCorner)
         }
-        let contentPoint = hasVisibleHeader ? point + CGPoint(x: 0, y: headerHeight) : point
+        let contentPoint = hasVisibleHeader ? point + Point(x: 0, y: headerHeight) : point
         let contentHeight = hasVisibleHeader ? height - headerHeight : height
         let contentVirtual = hasVisibleHeader
             ? Rect(topLeftX: virtual.topLeftX, topLeftY: virtual.topLeftY + headerHeight, width: virtual.width, height: virtual.height - headerHeight)

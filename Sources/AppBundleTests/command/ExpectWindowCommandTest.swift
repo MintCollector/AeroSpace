@@ -1,15 +1,17 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class ExpectWindowCommandTest: XCTestCase {
-    override func setUp() async throws {
+@Suite(.serializedGlobally)
+final class ExpectWindowCommandTest {
+    init() {
         setUpWorkspacesForTests()
         resetFocusCacheState()
     }
 
-    func testArmsExpectationThatClaimsTheNextWindow() async {
+    @Test func testArmsExpectationThatClaimsTheNextWindow() async {
         let workspace = Workspace.get(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -31,7 +33,7 @@ final class ExpectWindowCommandTest: XCTestCase {
         assertEquals(pendingWindowExpectations.isEmpty, true)
     }
 
-    func testTimeout() async {
+    @Test func testTimeout() async {
         let before = Date()
 
         let result = await parseCommand("expect-window --app-id com.x --timeout 3").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -41,14 +43,14 @@ final class ExpectWindowCommandTest: XCTestCase {
         assertEquals(pendingWindowExpectations.first?.takeFocus, false)
     }
 
-    func testFocusFlagArmsFocusTakingExpectation() async {
+    @Test func testFocusFlagArmsFocusTakingExpectation() async {
         let result = await parseCommand("expect-window --app-id com.x --focus").cmdOrDie.run(.defaultEnv, .emptyStdin)
 
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(pendingWindowExpectations.first?.takeFocus, true)
     }
 
-    func testUnparsableCommandArmsNothing() async {
+    @Test func testUnparsableCommandArmsNothing() async {
         let result = await parseCommand("expect-window --app-id com.x -- 'no-such-command'").cmdOrDie.run(.defaultEnv, .emptyStdin)
 
         assertNotEquals(result.exitCode.rawValue, 0)
@@ -57,7 +59,7 @@ final class ExpectWindowCommandTest: XCTestCase {
         assertEquals(pendingWindowExpectations.isEmpty, true)
     }
 
-    func testExecAndForgetIsAccepted() async {
+    @Test func testExecAndForgetIsAccepted() async {
         let result = await parseCommand("expect-window --app-id com.x -- 'exec-and-forget true'").cmdOrDie.run(.defaultEnv, .emptyStdin)
 
         assertEquals(result.exitCode.rawValue, 0)
@@ -65,8 +67,11 @@ final class ExpectWindowCommandTest: XCTestCase {
     }
 }
 
-private func assertDeadline(_ deadline: Date?, isAbout seconds: TimeInterval, after start: Date, file: StaticString = #filePath, line: UInt = #line) {
-    guard let deadline else { return XCTFail("No pending expectation", file: file, line: line) }
+private func assertDeadline(_ deadline: Date?, isAbout seconds: TimeInterval, after start: Date, sourceLocation: SourceLocation = #_sourceLocation) {
+    guard let deadline else {
+        Issue.record("No pending expectation", sourceLocation: sourceLocation)
+        return
+    }
     let offset = deadline.timeIntervalSince(start)
-    XCTAssert(offset >= seconds && offset < seconds + 1, "deadline is \(offset)s after start, expected ~\(seconds)s", file: file, line: line)
+    #expect(offset >= seconds && offset < seconds + 1, "deadline is \(offset)s after start, expected ~\(seconds)s", sourceLocation: sourceLocation)
 }

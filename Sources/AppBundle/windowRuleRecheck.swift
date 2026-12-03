@@ -267,10 +267,11 @@ private func scheduleTitleRecheck() {
 /// kAXTitleChangedNotification, on the app's AX thread
 func titleChangedObs(_: AXObserver, _ element: AXUIElement, _: CFString, _: UnsafeMutableRawPointer?) {
     // Rules see the window's title, not the titles of the elements inside it
-    guard element.get(Ax.roleAttr) == kAXWindowRole, let nativeWindowId = element.containingNativeWindowId() else { return }
+    let (role, axTitle) = element.getMultiple(Ax.roleAttr, Ax.titleAttr)
+    guard role == kAXWindowRole, let nativeWindowId = element.containingNativeWindowId() else { return }
     var pid: pid_t = 0
     guard unsafe AXUIElementGetPid(element, &pid) == .success else { return }
-    let title = element.get(Ax.titleAttr) ?? ""
+    let title = axTitle ?? ""
     Task.startUnstructured { @MainActor in
         guard let windowId = MacApp.allAppsMap[pid]?.opaqueWindowId(of: nativeWindowId) else { return }
         await windowTitleChanged(windowId: windowId, title: title)

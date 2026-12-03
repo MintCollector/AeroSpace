@@ -1,10 +1,12 @@
 @testable import AppBundle
 import AppKit
 import Darwin
-import XCTest
+import Testing
 
-final class ResolvedPidTest: XCTestCase {
-    func testAppsWithValidPidsResolveToTheirReportedPids() {
+@MainActor
+@Suite(.serializedGlobally)
+final class ResolvedPidTest {
+    @Test func testAppsWithValidPidsResolveToTheirReportedPids() {
         var checked = 0
         for app in NSWorkspace.shared.runningApplications {
             if app.processIdentifier > 0 {
@@ -15,7 +17,7 @@ final class ResolvedPidTest: XCTestCase {
         assertTrue(checked > 0)
     }
 
-    func testAppsWithInvalidPidsResolveToLivePidWithMatchingExecutable() {
+    @Test func testAppsWithInvalidPidsResolveToLivePidWithMatchingExecutable() {
         // Covers the fallback for apps LaunchServices reports with an invalid
         // PID (e.g. Xcode 27 DeviceHub reported as -1). Vacuous when no such
         // app is running.

@@ -7,13 +7,13 @@ import Common
 
 /// Keyed by the monitor's top-left corner, like the visible workspaces in Workspace.swift.
 /// The workspaces the monitor showed before its current one, most recent first
-@MainActor var monitorWorkspaceHistory: [CGPoint: [String]] = [:]
-@MainActor private var lastKnownVisibleWorkspaces: [CGPoint: String] = [:]
+@MainActor var monitorWorkspaceHistory: [Point: [String]] = [:]
+@MainActor private var lastKnownVisibleWorkspaces: [Point: String] = [:]
 
 /// Called in every refresh session (checkOnFocusChangedCallbacks_nonCancellable), so a workspace shown only
 /// in the middle of a command sequence doesn't count; and by workspace-back-and-forth before it goes back
 @MainActor func trackVisibleWorkspaces() {
-    var visible: [CGPoint: String] = [:]
+    var visible: [Point: String] = [:]
     for monitor in globalUnsortedMonitorInfos {
         visible[monitor.rect.topLeftCorner] = monitor.visibleWorkspace.name
     }
@@ -21,8 +21,8 @@ import Common
 }
 
 /// `visible`: the workspace each monitor shows now
-@MainActor func recordVisibleWorkspaces(_ visible: [CGPoint: String]) {
-    var known: [CGPoint: String] = [:]
+@MainActor func recordVisibleWorkspaces(_ visible: [Point: String]) {
+    var known: [Point: String] = [:]
     for (point, name) in visible {
         let old = lastKnownVisibleWorkspaces[point]
         // Dot workspaces (.scratchpad, .slack) hold stashed windows. One shows only while you look

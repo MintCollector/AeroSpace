@@ -1,12 +1,14 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class ActiveWorkspaceTest: XCTestCase {
-    override func setUp() async throws { setUpWorkspacesForTests() }
+@Suite(.serializedGlobally)
+final class ActiveWorkspaceTest {
+    init() { setUpWorkspacesForTests() }
 
-    func testAMonitorThatIsGoneShowsTheWorkspaceInItsPlace() {
+    @Test func testAMonitorThatIsGoneShowsTheWorkspaceInItsPlace() {
         // A command captured the monitor, then awaited while it was unplugged. This used to recurse forever
         assertEquals(GoneMonitor().visibleWorkspace, mainMonitorInfo.visibleWorkspace)
     }

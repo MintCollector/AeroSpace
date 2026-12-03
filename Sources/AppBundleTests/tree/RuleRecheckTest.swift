@@ -1,12 +1,14 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 private let testAppId = "bobko.AeroSpace.test-app"
 
 @MainActor
-final class RuleRecheckTest: XCTestCase {
-    override func setUp() async throws {
+@Suite(.serializedGlobally)
+final class RuleRecheckTest {
+    init() {
         setUpWorkspacesForTests()
         resetFocusCacheState()
     }
@@ -20,7 +22,7 @@ final class RuleRecheckTest: XCTestCase {
         )
     }
 
-    func testMatchersUseTheKnownTitleInsteadOfAskingTheApp() async {
+    @Test func testMatchersUseTheKnownTitleInsteadOfAskingTheApp() async {
         let window = TestWindow.new(id: 2, parent: Workspace.get(byName: name).rootTilingContainer, title: "from the app")
         let command = rule(nil, if: "test %{window-title} ~= known", run: "layout floating")
         let legacy = WindowDetectedCallback(
@@ -34,7 +36,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(await legacy.matches(window, knownTitle: "known title"), true)
     }
 
-    func testSnapshotChangesWithTitleLayoutAndWorkspace() {
+    @Test func testSnapshotChangesWithTitleLayoutAndWorkspace() {
         let workspace = Workspace.get(byName: name)
         let window = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
         let snapshot = { ruleSnapshot(window, title: $0, monitorValues: ruleMonitorValues(window.nodeWorkspace)) }
@@ -56,7 +58,7 @@ final class RuleRecheckTest: XCTestCase {
         return window
     }
 
-    func testDetectionStartsTrackingTheWindow() async {
+    @Test func testDetectionStartsTrackingTheWindow() async {
         config.onWindowDetected = [rule(.untilMatched, if: "test %{window-title} ~= Bitwarden", run: "move-node-to-workspace B")]
         let window = await detect(id: 2, title: "Untitled")
 
@@ -67,7 +69,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.ruleRecheck?.spent, [])
     }
 
-    func testAnUntilMatchedRuleThatRunsAtDetectionIsSpent() async {
+    @Test func testAnUntilMatchedRuleThatRunsAtDetectionIsSpent() async {
         config.onWindowDetected = [rule(.untilMatched, if: "test %{window-title} ~= Bitwarden", run: "move-node-to-workspace B")]
         let window = await detect(id: 2, title: "Bitwarden")
 
@@ -75,7 +77,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.ruleRecheck?.spent, [0])
     }
 
-    func testDetectionUsesTheTitleFromTitleEvents() async {
+    @Test func testDetectionUsesTheTitleFromTitleEvents() async {
         config.onWindowDetected = [rule(.untilMatched, if: "test %{window-title} ~= Meet", run: "move-node-to-workspace M")]
         let window = TestWindow.new(id: 2, parent: Workspace.get(byName: name).rootTilingContainer, title: "stale")
         window.hasTitleEvents = true
@@ -86,7 +88,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.nodeWorkspace?.name, "M")
     }
 
-    func testRunCallbackLeavesUntrackedWindowsUntracked() async {
+    @Test func testRunCallbackLeavesUntrackedWindowsUntracked() async {
         config.onWindowDetected = [rule(.untilMatched, if: "test %{window-title} ~= Meet", run: "layout floating")]
         let window = TestWindow.new(id: 2, parent: Workspace.get(byName: name).rootTilingContainer, title: "Inbox")
 
@@ -105,7 +107,7 @@ final class RuleRecheckTest: XCTestCase {
         return await recheckWindowRules([window])
     }
 
-    func testTitleEventsIgnoreRepeatsOfTheSameTitle() {
+    @Test func testTitleEventsIgnoreRepeatsOfTheSameTitle() {
         let window = TestWindow.new(id: 2, parent: Workspace.get(byName: name).rootTilingContainer)
         assertEquals(recordTitleEvent(window, "a"), true)
         assertEquals(recordTitleEvent(window, "a"), false)
@@ -114,7 +116,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.hasTitleEvents, true)
     }
 
-    func testUntilMatchedCatchesALateTitleOnce() async {
+    @Test func testUntilMatchedCatchesALateTitleOnce() async {
         config.onWindowDetected = [rule(.untilMatched, if: "test %{window-title} ~= Bitwarden", run: "move-node-to-workspace B")]
         let window = await detect(id: 2, title: "Untitled")
         assertEquals(window.nodeWorkspace?.name, name)
@@ -128,7 +130,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.nodeWorkspace?.name, name)
     }
 
-    func testEveryMatchRunsEachTimeTheIfStartsMatching() async {
+    @Test func testEveryMatchRunsEachTimeTheIfStartsMatching() async {
         config.onWindowDetected = [rule(.everyMatch, if: "test %{window-title} ~= Meet", run: "move-node-to-workspace M")]
         let window = await detect(id: 2, title: "Inbox")
 
@@ -142,7 +144,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.nodeWorkspace?.name, "M")
     }
 
-    func testEveryChangeRunsOnEveryChangeWhileMatching() async {
+    @Test func testEveryChangeRunsOnEveryChangeWhileMatching() async {
         config.onWindowDetected = [rule(.everyChange, if: "test %{app-bundle-id} = \(testAppId)", run: "layout floating tiling")]
         let window = await detect(id: 2, title: "a") // a recheck rule runs at detection like any rule
         assertEquals(window.parent is FloatingWindowsContainer, true)
@@ -155,7 +157,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(await recheckWindowRules([window]), false) // nothing changed
     }
 
-    func testOtherCriteriaAreCheckedWhenTheyChange() async {
+    @Test func testOtherCriteriaAreCheckedWhenTheyChange() async {
         config.onWindowDetected = [rule(.everyMatch, if: "test %{workspace} = W", run: "layout floating")]
         let window = await detect(id: 2, title: "a")
         assertEquals(window.parent is TilingContainer, true)
@@ -165,7 +167,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.parent is FloatingWindowsContainer, true)
     }
 
-    func testARulesOwnMoveDoesNotSetOffOtherRules() async {
+    @Test func testARulesOwnMoveDoesNotSetOffOtherRules() async {
         config.onWindowDetected = [
             rule(.everyMatch, if: "test %{workspace} = A", run: "move-node-to-workspace B"),
             rule(.everyMatch, if: "test %{workspace} = B", run: "move-node-to-workspace A"),
@@ -179,7 +181,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.nodeWorkspace?.name, "B")
     }
 
-    func testTheFirstRuleToFireShadowsTheRest() async {
+    @Test func testTheFirstRuleToFireShadowsTheRest() async {
         config.onWindowDetected = [
             rule(.untilMatched, if: "test %{window-title} ~= Meet", run: "move-node-to-workspace X"),
             rule(.untilMatched, if: "test %{window-title} ~= Meet", run: "move-node-to-workspace Y"),
@@ -194,7 +196,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.nodeWorkspace?.name, name)
     }
 
-    func testCheckFurtherCallbacksLetsLaterRulesRun() async {
+    @Test func testCheckFurtherCallbacksLetsLaterRulesRun() async {
         config.onWindowDetected = [
             rule(.untilMatched, if: "test %{window-title} ~= Meet", run: "move-node-to-workspace X", checkFurther: true),
             rule(.untilMatched, if: "test %{window-title} ~= Meet", run: "layout floating"),
@@ -206,7 +208,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.parent is FloatingWindowsContainer, true)
     }
 
-    func testRulesWithoutRecheckOnlyRunAtDetection() async {
+    @Test func testRulesWithoutRecheckOnlyRunAtDetection() async {
         config.onWindowDetected = [rule(nil, if: "test %{window-title} ~= Meet", run: "move-node-to-workspace M")]
         let window = await detect(id: 2, title: "Inbox")
 
@@ -214,7 +216,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.nodeWorkspace?.name, name)
     }
 
-    func testWindowsInAMacosNativeStateWait() async {
+    @Test func testWindowsInAMacosNativeStateWait() async {
         config.onWindowDetected = [rule(.untilMatched, if: "test %{window-title} ~= Meet", run: "move-node-to-workspace M")]
         let window = await detect(id: 2, title: "Inbox")
         window.layoutReason = .macos(prevParentKind: .tilingContainer) // minimized, say
@@ -225,7 +227,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.nodeWorkspace?.name, "M")
     }
 
-    func testWindowsClaimedByExpectWindowAreLeftAlone() async {
+    @Test func testWindowsClaimedByExpectWindowAreLeftAlone() async {
         let workspace = Workspace.get(byName: name)
         assertEquals(TestWindow.new(id: 1, parent: workspace.rootTilingContainer).focusWindow(), true)
         config.onWindowDetected = [rule(.untilMatched, if: "test %{window-title} ~= Meet", run: "move-node-to-workspace M")]
@@ -246,7 +248,7 @@ final class RuleRecheckTest: XCTestCase {
 
     // Only title paths that don't start a refresh: a scheduled refresh would run real AX code here
 
-    func testATitleEventForAnUntrackedWindowOnlyUpdatesItsTitle() async {
+    @Test func testATitleEventForAnUntrackedWindowOnlyUpdatesItsTitle() async {
         config.onWindowDetected = [rule(.untilMatched, if: "test %{window-title} ~= Meet", run: "move-node-to-workspace M")]
         let window = TestWindow.new(id: 2, parent: Workspace.get(byName: name).rootTilingContainer, title: "Inbox")
 
@@ -256,7 +258,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.nodeWorkspace?.name, name)
     }
 
-    func testATitleChangeThatSetsOffNoRuleIsSavedRightAway() async {
+    @Test func testATitleChangeThatSetsOffNoRuleIsSavedRightAway() async {
         config.onWindowDetected = [rule(.untilMatched, if: "test %{window-title} ~= Meet", run: "move-node-to-workspace M")]
         let window = await detect(id: 2, title: "Inbox")
 
@@ -266,7 +268,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.nodeWorkspace?.name, name)
     }
 
-    func testReloadStartsTrackedWindowsOverAgainstTheNewRules() async {
+    @Test func testReloadStartsTrackedWindowsOverAgainstTheNewRules() async {
         config.onWindowDetected = []
         let matching = await detect(id: 2, title: "Meet")
         let other = await detect(id: 3, title: "Inbox")
@@ -281,7 +283,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(other.nodeWorkspace?.name, "M")
     }
 
-    func testAStateFromBeforeAReloadIsNotSaved() async {
+    @Test func testAStateFromBeforeAReloadIsNotSaved() async {
         config.onWindowDetected = [rule(.untilMatched, if: "test %{window-title} ~= Meet", run: "move-node-to-workspace M")]
         let window = await detect(id: 2, title: "Inbox")
         let stale = window.ruleRecheck!
@@ -292,7 +294,7 @@ final class RuleRecheckTest: XCTestCase {
         assertEquals(window.ruleRecheck?.generation, ruleRecheckGeneration)
     }
 
-    func testARestoredWindowIsTrackedWithoutRunningItsRules() async {
+    @Test func testARestoredWindowIsTrackedWithoutRunningItsRules() async {
         config.onWindowDetected = [rule(.untilMatched, if: "test %{window-title} ~= Meet", run: "move-node-to-workspace M")]
         let window = TestWindow.new(id: 2, parent: Workspace.get(byName: name).rootTilingContainer, title: "Inbox")
 

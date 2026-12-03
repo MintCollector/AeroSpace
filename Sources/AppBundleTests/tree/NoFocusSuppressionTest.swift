@@ -1,10 +1,12 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class NoFocusSuppressionTest: XCTestCase {
-    override func setUp() async throws {
+@Suite(.serializedGlobally)
+final class NoFocusSuppressionTest {
+    init() {
         setUpWorkspacesForTests()
         resetFocusCacheState()
     }
@@ -13,7 +15,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         WindowDetectedCallback(matcher: .command(.empty), noFocus: true, rawRun: .empty)
     }
 
-    func testArmRemembersCurrentFocusAsRestoreTarget() async {
+    @Test func testArmRemembersCurrentFocusAsRestoreTarget() async {
         let workspace = Workspace.get(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -26,7 +28,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals(globalFocus.windowOrNil?.windowId, 1) // Arming must not move the focus
     }
 
-    func testArmBouncesImmediatelyWhenDetectedWindowAlreadyStoleFocus() async {
+    @Test func testArmBouncesImmediatelyWhenDetectedWindowAlreadyStoleFocus() async {
         let workspace = Workspace.get(byName: name)
         let prev = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(prev.focusWindow(), true)
@@ -43,7 +45,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals((TestApp.shared.focusedWindow as? TestWindow)?.windowId, 1) // Native focus restored
     }
 
-    func testArmsOnceEvenWithCheckFurtherCallbacks() async {
+    @Test func testArmsOnceEvenWithCheckFurtherCallbacks() async {
         let workspace = Workspace.get(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -58,7 +60,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals(noFocusSuppression[2]?.restoreWindowId, 1)
     }
 
-    func testRuleWithoutNoFocusDoesNotArm() async {
+    @Test func testRuleWithoutNoFocusDoesNotArm() async {
         let workspace = Workspace.get(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -70,7 +72,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals(noFocusSuppression.isEmpty, true)
     }
 
-    func testUpdateFocusCacheRefusesAdoptionAndBounces() async {
+    @Test func testUpdateFocusCacheRefusesAdoptionAndBounces() async {
         let workspace = Workspace.get(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -87,7 +89,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals((TestApp.shared.focusedWindow as? TestWindow)?.windowId, 1) // Native focus bounced back
     }
 
-    func testSuppressionExpiresAfterTtl() async {
+    @Test func testSuppressionExpiresAfterTtl() async {
         let workspace = Workspace.get(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -105,7 +107,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals((TestApp.shared.focusedWindow as? TestWindow)?.windowId, 2) // No bounce
     }
 
-    func testDeadRestoreTargetRefusesAdoptionWithoutBounce() async {
+    @Test func testDeadRestoreTargetRefusesAdoptionWithoutBounce() async {
         let workspace = Workspace.get(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -123,7 +125,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals((TestApp.shared.focusedWindow as? TestWindow)?.windowId, 2) // But no bounce either
     }
 
-    func testWindowWithoutNoFocusRuleIsAdoptedNormally() async {
+    @Test func testWindowWithoutNoFocusRuleIsAdoptedNormally() async {
         let workspace = Workspace.get(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -139,7 +141,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals(globalFocus.workspace.name, "other")
     }
 
-    func testFastBounceByWindowId() async {
+    @Test func testFastBounceByWindowId() async {
         let workspace = Workspace.get(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -154,7 +156,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals(globalFocus.windowOrNil?.windowId, 1) // Model focus untouched
     }
 
-    func testFastBounceByPid() async {
+    @Test func testFastBounceByPid() async {
         let workspace = Workspace.get(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -169,7 +171,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals(globalFocus.windowOrNil?.windowId, 1)
     }
 
-    func testFastBounceExpiredEntryIsNoop() async {
+    @Test func testFastBounceExpiredEntryIsNoop() async {
         let workspace = Workspace.get(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -183,7 +185,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals((TestApp.shared.focusedWindow as? TestWindow)?.windowId, 2) // Expired: no bounce
     }
 
-    func testFastBounceUnknownWindowIsNoop() {
+    @Test func testFastBounceUnknownWindowIsNoop() {
         let workspace = Workspace.get(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -195,7 +197,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals((TestApp.shared.focusedWindow as? TestWindow)?.windowId, 3) // Untouched
     }
 
-    func testPreArmMatchesAppIdOnlyRule() {
+    @Test func testPreArmMatchesAppIdOnlyRule() {
         let workspace = Workspace.get(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -214,7 +216,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals(noFocusSuppression[42]?.pid, 99)
     }
 
-    func testPreArmSkipsWindowConditionedRule() {
+    @Test func testPreArmSkipsWindowConditionedRule() {
         let workspace = Workspace.get(byName: name)
         assertEquals(TestWindow.new(id: 1, parent: workspace.rootTilingContainer).focusWindow(), true)
         config.onWindowDetected = [
@@ -234,7 +236,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals(noFocusSuppression.isEmpty, true)
     }
 
-    func testPreArmSkipsNonMatchingApp() {
+    @Test func testPreArmSkipsNonMatchingApp() {
         let workspace = Workspace.get(byName: name)
         assertEquals(TestWindow.new(id: 1, parent: workspace.rootTilingContainer).focusWindow(), true)
         config.onWindowDetected = [
@@ -250,7 +252,7 @@ final class NoFocusSuppressionTest: XCTestCase {
         assertEquals(noFocusSuppression.isEmpty, true)
     }
 
-    func testPreArmSkipsCommandMatcherAndNonNoFocusRules() {
+    @Test func testPreArmSkipsCommandMatcherAndNonNoFocusRules() {
         let workspace = Workspace.get(byName: name)
         assertEquals(TestWindow.new(id: 1, parent: workspace.rootTilingContainer).focusWindow(), true)
         config.onWindowDetected = [

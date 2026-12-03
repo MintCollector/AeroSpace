@@ -1,12 +1,14 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class SectionsCommandsTest: XCTestCase {
-    override func setUp() async throws { setUpWorkspacesForTests() }
+@Suite(.serializedGlobally)
+final class SectionsCommandsTest {
+    init() { setUpWorkspacesForTests() }
 
-    func testANewWindowGoesToTheDefaultSection() {
+    @Test func testANewWindowGoesToTheDefaultSection() {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         assertTrue(TestWindow.new(id: 1, parent: workspace.makeSection("left")).focusWindow())
@@ -14,7 +16,7 @@ final class SectionsCommandsTest: XCTestCase {
         assertEquals((data.parent as? TilingContainer)?.section, "main")
     }
 
-    func testAWindowTilesAgainInItsSection() async {
+    @Test func testAWindowTilesAgainInItsSection() async {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspace.makeSection("main"))
@@ -28,7 +30,7 @@ final class SectionsCommandsTest: XCTestCase {
         ]))
     }
 
-    func testMoveNodeToWorkspaceKeepsTheSection() async {
+    @Test func testMoveNodeToWorkspaceKeepsTheSection() async {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspace.makeSection("main"))
@@ -39,7 +41,7 @@ final class SectionsCommandsTest: XCTestCase {
         ]))
     }
 
-    func testMoveNodeToWorkspaceToASection() async {
+    @Test func testMoveNodeToWorkspaceToASection() async {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspace.makeSection("main"))
@@ -52,7 +54,7 @@ final class SectionsCommandsTest: XCTestCase {
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.section("left", .h_tiles([.window(1)]))]))
     }
 
-    func testMoveNodeToWorkspaceToAnUnknownSection() async {
+    @Test func testMoveNodeToWorkspaceToAnUnknownSection() async {
         setUpSections(workspaces: ["a", "b"])
         assertTrue(TestWindow.new(id: 1, parent: Workspace.get(byName: "a").makeSection("main")).focusWindow())
         let result = await run("move-node-to-workspace b --section middle")
@@ -62,7 +64,7 @@ final class SectionsCommandsTest: XCTestCase {
                      ["Workspace 'c' has no sections (workspace-sections in the config)"])
     }
 
-    func testMoveRightGoesToTheNextSection() async {
+    @Test func testMoveRightGoesToTheNextSection() async {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         workspace.makeSection("main").apply {
@@ -76,7 +78,7 @@ final class SectionsCommandsTest: XCTestCase {
         ]))
     }
 
-    func testMoveLeftJoinsTheSectionsWindows() async {
+    @Test func testMoveLeftJoinsTheSectionsWindows() async {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         config.defaultRootContainerOrientation = .vertical
@@ -89,7 +91,7 @@ final class SectionsCommandsTest: XCTestCase {
         ]))
     }
 
-    func testMoveLeftLandsNextToTheEdge() async {
+    @Test func testMoveLeftLandsNextToTheEdge() async {
         // A side-by-side section: the window lands at the end it crossed, not the far end (deepMoveIn's index 0)
         setUpSections()
         let workspace = Workspace.get(byName: "a")
@@ -104,7 +106,7 @@ final class SectionsCommandsTest: XCTestCase {
         ]))
     }
 
-    func testMoveWithinASection() async {
+    @Test func testMoveWithinASection() async {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         workspace.makeSection("main").apply {
@@ -115,7 +117,7 @@ final class SectionsCommandsTest: XCTestCase {
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.section("main", .h_tiles([.window(2), .window(1)]))]))
     }
 
-    func testMoveUpAtASectionsEdgeStaysInTheSection() async {
+    @Test func testMoveUpAtASectionsEdgeStaysInTheSection() async {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         workspace.makeSection("main").apply {
@@ -130,7 +132,7 @@ final class SectionsCommandsTest: XCTestCase {
         ]))
     }
 
-    func testMoveLeftFromTheLeftmostSection() async {
+    @Test func testMoveLeftFromTheLeftmostSection() async {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         config.defaultRootContainerOrientation = .vertical
@@ -145,7 +147,7 @@ final class SectionsCommandsTest: XCTestCase {
         ]))
     }
 
-    func testJoinWithDoesntJoinSections() async {
+    @Test func testJoinWithDoesntJoinSections() async {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspace.makeSection("left"))
@@ -157,7 +159,7 @@ final class SectionsCommandsTest: XCTestCase {
         assertEquals(workspace.rootTilingContainer.layoutDescription, before)
     }
 
-    func testResizeDoesntResizeSections() async {
+    @Test func testResizeDoesntResizeSections() async {
         setUpSections()
         config.defaultRootContainerOrientation = .vertical
         let workspace = Workspace.get(byName: "a")
@@ -169,7 +171,7 @@ final class SectionsCommandsTest: XCTestCase {
         assertEquals(result.stderr, ["Can't resize a section: section widths come from workspace-sections in the config"])
     }
 
-    func testFlattenKeepsTheSections() async {
+    @Test func testFlattenKeepsTheSections() async {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         TestWindow.new(id: 4, parent: workspace.makeSection("left"))
@@ -187,7 +189,7 @@ final class SectionsCommandsTest: XCTestCase {
         ]))
     }
 
-    func testLayoutRootSetsEverySection() async {
+    @Test func testLayoutRootSetsEverySection() async {
         setUpSections()
         config.defaultRootContainerOrientation = .auto // By their slots: left and right stacked, main side by side
         let workspace = Workspace.get(byName: "a")
@@ -205,7 +207,7 @@ final class SectionsCommandsTest: XCTestCase {
                      ["Each section keeps its orientation (workspace-sections). Run 'layout horizontal|vertical' on a window of the section"])
     }
 
-    func testLayoutRootOnAWorkspaceWithoutWindows() async {
+    @Test func testLayoutRootOnAWorkspaceWithoutWindows() async {
         // aero-helper's toggle-accordion reads the focused workspace's layout to pick tiles or accordion
         setUpSections()
         assertTrue(Workspace.get(byName: "a").focusWorkspace())
@@ -219,7 +221,7 @@ final class SectionsCommandsTest: XCTestCase {
         await run("list-workspaces --all --format '%{workspace} %{workspace-root-container-layout}'").stdout
     }
 
-    func testViewToggleRefusesSections() async {
+    @Test func testViewToggleRefusesSections() async {
         setUpSections()
         assertTrue(TestWindow.new(id: 1, parent: Workspace.get(byName: "a").makeSection("main")).focusWindow())
         let result = await run("workspace --view-toggle b")
@@ -227,7 +229,7 @@ final class SectionsCommandsTest: XCTestCase {
         assertEquals(result.stderr, ["workspace --view-toggle doesn't work with workspace-sections yet"])
     }
 
-    func testWindowSection() async {
+    @Test func testWindowSection() async {
         setUpSections()
         let workspace = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspace.makeSection("left"))

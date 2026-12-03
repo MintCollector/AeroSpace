@@ -37,13 +37,13 @@ struct SetFrameCommand: Command {
             return .fail(io.err("Width and height must be positive"))
         }
 
-        let center = CGPoint(x: newX + newWidth / 2, y: newY + newHeight / 2)
+        let center = Point(x: newX + newWidth / 2, y: newY + newHeight / 2)
         let insideMonitor = globalUnsortedMonitorInfos.contains { $0.rect.contains(center) }
         if !insideMonitor {
             return .fail(io.err("Resulting frame center (\(Int(center.x)), \(Int(center.y))) is outside all monitors"))
         }
 
-        window.setAxFrame(CGPoint(x: newX, y: newY), CGSize(width: newWidth, height: newHeight))
+        window.setAxFrame(Point(x: newX, y: newY), CGSize(width: newWidth, height: newHeight))
         window.lastFloatingSize = CGSize(width: newWidth, height: newHeight)
         return .succ
     }
