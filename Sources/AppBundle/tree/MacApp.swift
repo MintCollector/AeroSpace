@@ -272,6 +272,8 @@ final class MacApp: AbstractApp {
         setFrameJobs.removeValue(forKey: windowId)?.cancel()
         setFrameJobs[windowId] = withWindowAsync(windowId, .cancellable) { [axApp] window, job in
             guard let axApp = axApp.threadGuardedOrNil else { return }
+            // Writes are slow and fire kAXMoved/kAXResized, which start yet another refresh. Upstream #2369
+            if isFrameAlreadyApplied(window, topLeft, size) { return }
             try disableAnimations(app: axApp, job) {
                 try setFrame(window, topLeft, size, job)
             }
@@ -692,6 +694,15 @@ private func getAxRect(window: AXUIElement) -> Rect? {
     let (topLeftCorner, size) = window.getMultiple(Ax.topLeftCornerAttr, Ax.sizeAttr)
     guard let topLeftCorner, let size else { return nil }
     return Rect(topLeftX: topLeftCorner.x, topLeftY: topLeftCorner.y, width: size.width, height: size.height)
+}
+
+/// One AX read for both. AX frames are whole points while layout can ask for fractions
+private func isFrameAlreadyApplied(_ window: AXUIElement, _ topLeft: Point?, _ size: CGSize?) -> Bool {
+    guard let current = getAxRect(window: window) else { return false }
+    func isClose(_ a: CGFloat, _ b: CGFloat) -> Bool { abs(a - b) < 1 }
+    if let topLeft, !isClose(current.topLeftX, topLeft.x) || !isClose(current.topLeftY, topLeft.y) { return false }
+    if let size, !isClose(current.width, size.width) || !isClose(current.height, size.height) { return false }
+    return true
 }
 
 private func setFrame(_ window: AXUIElement, _ topLeft: Point?, _ size: CGSize?, _ job: RunLoopJob) throws {

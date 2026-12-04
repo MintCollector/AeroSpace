@@ -106,6 +106,7 @@ final class MacWindow: Window {
         }
         TabHeaderTitleCache.shared.invalidate(windowId: windowId)
         if !skipClosedWindowsCache { cacheClosedWindowIfNeeded() }
+        markWindowAsReallyClosedIfScreenIsUnlocked(windowId)
         let destroyedWorkspaceName = nodeWorkspace?.name
         let tiledCount: Int? = {
             guard let ws = nodeWorkspace else { return nil }
