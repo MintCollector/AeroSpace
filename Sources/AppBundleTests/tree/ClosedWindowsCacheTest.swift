@@ -6,7 +6,37 @@ import Testing
 @MainActor
 @Suite(.serializedGlobally)
 final class ClosedWindowsCacheTest {
-    init() { setUpWorkspacesForTests() }
+    init() {
+        setUpWorkspacesForTests()
+        resetClosedWindowsCache()
+        testScreenIsLocked = false
+    }
+
+    isolated deinit { testScreenIsLocked = false }
+
+    /// macOS reused the id of a window that really closed: the new window is new, not one to restore (#2234)
+    @Test func testReusedIdOfAReallyClosedWindowIsNotRestored() async throws {
+        let workspace = Workspace.get(byName: name)
+        let closed = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        cacheClosedWindowIfNeeded()
+        markWindowAsReallyClosedIfScreenIsUnlocked(closed.windowId)
+        closed.unbindFromParent()
+
+        let reused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        assertEquals(try await restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: reused), false)
+    }
+
+    /// The screen locked: windows only look closed, and come back from the cache once it unlocks
+    @Test func testWindowThatClosedWhileLockedIsRestored() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        cacheClosedWindowIfNeeded()
+        testScreenIsLocked = true
+        markWindowAsReallyClosedIfScreenIsUnlocked(window.windowId)
+        testScreenIsLocked = false
+
+        assertEquals(try await restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: window), true)
+    }
 
     @Test func testRestoreSkipsMissingWindowsAndPreservesOrder() {
         let workspace = Workspace.get(byName: name)
