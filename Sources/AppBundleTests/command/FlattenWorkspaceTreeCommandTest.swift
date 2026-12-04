@@ -1,12 +1,13 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Testing
 
 @MainActor
-final class FlattenWorkspaceTreeCommandTest: XCTestCase {
-    override func setUp() async throws { setUpWorkspacesForTests() }
+@Suite(.serializedGlobally)
+struct FlattenWorkspaceTreeCommandTest {
+    init() { setUpWorkspacesForTests() }
 
-    func testSimple() async {
+    @Test func testSimple() async {
         let workspace = Workspace.get(byName: name).apply {
             $0.rootTilingContainer.apply {
                 TestWindow.new(id: 1, parent: $0)
@@ -23,7 +24,7 @@ final class FlattenWorkspaceTreeCommandTest: XCTestCase {
         assertEquals(workspace.layoutDescription, .workspace([.h_tiles([.window(1), .window(2)]), .floatingWindowsContainer([.window(3)])]))
     }
 
-    func testDeeplyNested() async {
+    @Test func testDeeplyNested() async {
         // Verify flatten fully normalizes a deeply nested tree (no residual containers).
         let workspace = Workspace.get(byName: name).apply {
             $0.rootTilingContainer.apply {

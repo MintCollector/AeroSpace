@@ -1,9 +1,12 @@
 @testable import AppBundle
 import CoreGraphics
-import XCTest
+import Foundation
+import Testing
 
-final class CgWindowSnapshotTest: XCTestCase {
-    func testParseJoinsByWindowNumberAndReadsTitleAndBounds() {
+@MainActor
+@Suite(.serializedGlobally)
+final class CgWindowSnapshotTest {
+    @Test func testParseJoinsByWindowNumberAndReadsTitleAndBounds() {
         let withTitleAndBounds: [String: Any] = [
             kCGWindowNumber as String: 42,
             kCGWindowName as String: "kitty — zsh",
@@ -29,7 +32,7 @@ final class CgWindowSnapshotTest: XCTestCase {
         assertTrue(snap[999] == nil)
     }
 
-    func testParseSkipsDictsWithoutWindowNumber() {
+    @Test func testParseSkipsDictsWithoutWindowNumber() {
         let noNumber: [String: Any] = [kCGWindowName as String: "ghost"]
         let snap = parseCgWindowSnapshot([noNumber as NSDictionary])
         assertEquals(snap.count, 0)

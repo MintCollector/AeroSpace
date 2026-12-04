@@ -1,19 +1,19 @@
 @testable import AppBundle
-import Common
-import XCTest
+import Testing
 
 @MainActor
-final class WorkspaceTest: XCTestCase {
-    override func setUp() async throws { setUpWorkspacesForTests() }
+@Suite(.serializedGlobally)
+struct WorkspaceTest {
+    init() { setUpWorkspacesForTests() }
 
-    func testGarbageCollectedWorkspaceIsUnbound() {
+    @Test func testGarbageCollectedWorkspaceIsUnbound() {
         let garbage = Workspace.get(byName: "a")
         Workspace.garbageCollectUnusedWorkspaces()
-        XCTAssertNil(garbage.parent)
-        XCTAssertTrue(Workspace.get(byName: "a") !== garbage)
+        #expect(garbage.parent == nil)
+        #expect(Workspace.get(byName: "a") !== garbage)
     }
 
-    func testGarbageCollectAndForceAssignDontDuplicateWorkspaces() {
+    @Test func testGarbageCollectAndForceAssignDontDuplicateWorkspaces() {
         config.workspaceToMonitorForceAssignment = ["a": [.main]]
         for _ in 1 ... 3 {
             Workspace.garbageCollectUnusedWorkspaces()
@@ -23,15 +23,15 @@ final class WorkspaceTest: XCTestCase {
         assertEquals(container.children.filterIsInstance(of: Workspace.self).count { $0.name == "a" }, 1)
     }
 
-    func testUpdateTrayTextAfterGarbageCollection() {
+    @Test func testUpdateTrayTextAfterGarbageCollection() {
         _ = Workspace.get(byName: "a")
         Workspace.garbageCollectUnusedWorkspaces()
-        XCTAssertTrue(Workspace.get(byName: "a").focusWorkspace())
+        #expect(Workspace.get(byName: "a").focusWorkspace())
         updateTrayText()
-        XCTAssertTrue(mainMonitorInfo.visibleWorkspace === globalFocus.workspace)
+        #expect(mainMonitorInfo.visibleWorkspace === globalFocus.workspace)
     }
 
-    func testHidingWindowsSkipsAWorkspaceGarbageCollectedMidLayout() async throws {
+    @Test func testHidingWindowsSkipsAWorkspaceGarbageCollectedMidLayout() async throws {
         // layoutWorkspaces takes Workspace.all, then awaits while it hides windows. A refresh may garbage-collect one
         // of the workspaces meanwhile: hiding its windows must not ask for its monitor
         let garbage = Workspace.get(byName: "a")
@@ -39,7 +39,7 @@ final class WorkspaceTest: XCTestCase {
         try await hideNonStickyWindows(of: [garbage], monitors: globalUnsortedMonitorInfos)
     }
 
-    func testGarbageCollectedWorkspaceFallsBackToTheMainMonitor() {
+    @Test func testGarbageCollectedWorkspaceFallsBackToTheMainMonitor() {
         // Code that held the workspace across an await may still ask for its monitor
         let garbage = Workspace.get(byName: "a")
         Workspace.garbageCollectUnusedWorkspaces()

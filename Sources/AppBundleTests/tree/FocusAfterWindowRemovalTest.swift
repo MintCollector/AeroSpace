@@ -1,13 +1,15 @@
 @testable import AppBundle
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class FocusAfterWindowRemovalTest: XCTestCase {
-    override func setUp() async throws {
+@Suite(.serializedGlobally)
+final class FocusAfterWindowRemovalTest {
+    init() {
         setUpWorkspacesForTests()
     }
 
-    func testPrefersPreviousWindowOnSameWorkspace() {
+    @Test func testPrefersPreviousWindowOnSameWorkspace() {
         let workspace = Workspace.get(byName: "a")
         let previous = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         let fallback = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
@@ -19,7 +21,7 @@ final class FocusAfterWindowRemovalTest: XCTestCase {
         assertEquals(resolved.workspace, workspace)
     }
 
-    func testFallsBackWhenPreviousWindowBelongsToAnotherWorkspace() {
+    @Test func testFallsBackWhenPreviousWindowBelongsToAnotherWorkspace() {
         let workspace = Workspace.get(byName: "a")
         let fallback = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         let previous = TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
@@ -29,7 +31,7 @@ final class FocusAfterWindowRemovalTest: XCTestCase {
         assertEquals(resolved.windowOrNil, fallback)
     }
 
-    func testFallsBackWhenPreviousWindowNoLongerExists() {
+    @Test func testFallsBackWhenPreviousWindowNoLongerExists() {
         let workspace = Workspace.get(byName: "a")
         let fallback = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
 
@@ -38,7 +40,7 @@ final class FocusAfterWindowRemovalTest: XCTestCase {
         assertEquals(resolved.windowOrNil, fallback)
     }
 
-    func testFallsBackWhenRemovedWindowWasNotFocused() {
+    @Test func testFallsBackWhenRemovedWindowWasNotFocused() {
         let workspace = Workspace.get(byName: "a")
         let previous = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         let fallback = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
@@ -49,7 +51,7 @@ final class FocusAfterWindowRemovalTest: XCTestCase {
         assertEquals(resolved.windowOrNil, fallback)
     }
 
-    func testPreviousFocusedWindowSurvivesCurrentWindowRemoval() async {
+    @Test func testPreviousFocusedWindowSurvivesCurrentWindowRemoval() async {
         let workspace = Workspace.get(byName: "a")
         let previous = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         let removed = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)

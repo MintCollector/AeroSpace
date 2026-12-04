@@ -11,8 +11,10 @@ func scheduleCancellableCompleteRefreshSession(
 ) {
     if screenSleepWakeInProgress { return }
     activeRefreshTask?.cancel()
+    let prev = activeRefreshTask
     activeRefreshTask = Task.startUnstructured { @MainActor in
-        try checkCancellation()
+        _ = await prev?.result
+        try checkCancellation(.cancellable)
         await runHeavyCompleteRefreshSession(
             event,
             assumeCancellable: true,
@@ -81,7 +83,6 @@ func runLightSession<T>(
     let state = signposter.beginInterval(#function, "event: \(event) axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
     defer { signposter.endInterval(#function, state) }
     activeRefreshTask?.cancel() // Give priority to runSession
-    activeRefreshTask = nil
     return try await $refreshSessionEvent.withValue(event) {
         if case .current(let nativeFocused) = try await readNativeFocus(.cancellable) {
             if let nativeFocused { try await debugWindowsIfRecording(nativeFocused, .cancellable) }

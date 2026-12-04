@@ -122,14 +122,6 @@ public func check(_ condition: Bool, _ message: @autoclosure () -> String = "", 
     }
 }
 
-// Whether the process is a unit test bundle cannot change during the process
-// lifetime, so resolve it once. `isUnitTest` is read on hot paths (e.g. every
-// `mainMonitorInfo` / `monitorInfos` access via `rearrangeWorkspacesOnMonitors`),
-// and calling `NSClassFromString` there has been observed to crash with
-// EXC_BAD_ACCESS inside the dyld objc class lookup during display
-// reconfiguration. Caching the value removes that call from the hot path.
-public let isUnitTest: Bool = NSClassFromString("XCTestCase") != nil
-
 extension CaseIterable where Self: RawRepresentable, RawValue == String {
     public static var cliArgsCases: [String] { allCases.map(\.rawValue) }
     public static var unionLiteral: String { cliArgsCases.joinedCliArgs }
@@ -192,4 +184,15 @@ public func id<T>(_ t: T) -> T { t }
         case true: zip(c1, c2)
         case false: nil
     }
+}
+
+@inlinable public func checkCancellation(_ cm: CancellationMode) throws(CancellationError) {
+    if cm == .cancellable && Task.isCancelled {
+        throw CancellationError()
+    }
+}
+
+public enum CancellationMode: Equatable, Sendable {
+    case cancellable
+    case nonCancellable
 }

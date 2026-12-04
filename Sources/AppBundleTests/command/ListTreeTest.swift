@@ -1,15 +1,18 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
-final class ListTreeTest: XCTestCase {
-    func testParseListTreeCommand() {
+@MainActor
+@Suite(.serializedGlobally)
+final class ListTreeTest {
+    @Test func testParseListTreeCommand() {
         testParseSingleCommandSucc("list-tree", ListTreeCmdArgs(rawArgs: []))
     }
 
     // Pins the exact JSON keys the helper's tree DTOs decode, so a FormatVar rename can't
     // silently break list-tree's output contract.
-    func testFieldVarKeysMatchHelperContract() {
+    @Test func testFieldVarKeysMatchHelperContract() {
         assertEquals(Set(ListTreeCommand.windowVars.map { $0.rawValue }), [
             "window-id", "window-id-native", "window-title", "window-is-fullscreen", "window-layout",
             "window-x", "window-y", "window-width", "window-height", "window-section",
@@ -25,7 +28,7 @@ final class ListTreeTest: XCTestCase {
     }
 
     @MainActor
-    func testListTreeOutputShapeAndCachedRect() async throws {
+    @Test func testListTreeOutputShapeAndCachedRect() async throws {
         setUpWorkspacesForTests()
         let w = TestWindow.new(id: 5, parent: globalFocus.workspace.rootTilingContainer,
                                rect: Rect(topLeftX: 1, topLeftY: 1, width: 1, height: 1))
@@ -55,7 +58,7 @@ final class ListTreeTest: XCTestCase {
     }
 
     @MainActor
-    func testLayoutRectForHiddenWorkspaceIsMonitorRelative() async throws {
+    @Test func testLayoutRectForHiddenWorkspaceIsMonitorRelative() async throws {
         setUpWorkspacesForTests()
         let hidden = Workspace.get(byName: name)
         TestWindow.new(id: 11, parent: hidden.rootTilingContainer)
@@ -80,7 +83,7 @@ final class ListTreeTest: XCTestCase {
 
     /// An accordion stacks its windows; window-tiled-* puts them side by side, as tiles would
     @MainActor
-    func testTiledRectsSpreadAccordionWindows() async throws {
+    @Test func testTiledRectsSpreadAccordionWindows() async throws {
         setUpWorkspacesForTests()
         let hidden = Workspace.get(byName: name)
         hidden.rootTilingContainer.layout = .accordion

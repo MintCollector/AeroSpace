@@ -24,7 +24,7 @@ extension Workspace {
 
 extension TreeNode {
     @MainActor
-    fileprivate func preview(_ point: CGPoint, width: CGFloat, height: CGFloat, virtual: Rect,
+    fileprivate func preview(_ point: Point, width: CGFloat, height: CGFloat, virtual: Rect,
                              _ context: LayoutContext, into result: inout [OpaqueWindowId: Rect])
     {
         switch nodeCases {

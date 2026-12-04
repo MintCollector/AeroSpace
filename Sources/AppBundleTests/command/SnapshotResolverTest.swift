@@ -1,10 +1,13 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
-final class SnapshotResolverTest: XCTestCase {
+@MainActor
+@Suite(.serializedGlobally)
+final class SnapshotResolverTest {
     @MainActor
-    func testSnapshotTitleWinsOverAx() async throws {
+    @Test func testSnapshotTitleWinsOverAx() async throws {
         setUpWorkspacesForTests()
         let w = TestWindow.new(id: 11, parent: globalFocus.workspace.rootTilingContainer)
         let snap: [UInt32: CgWindowInfo] = [11: CgWindowInfo(title: "real title", rect: nil)]
@@ -13,7 +16,7 @@ final class SnapshotResolverTest: XCTestCase {
     }
 
     @MainActor
-    func testMissingSnapshotTitleFallsBackToAx() async throws {
+    @Test func testMissingSnapshotTitleFallsBackToAx() async throws {
         setUpWorkspacesForTests()
         let w = TestWindow.new(id: 12, parent: globalFocus.workspace.rootTilingContainer)
         let snap: [UInt32: CgWindowInfo] = [:] // window absent → AX fallback
@@ -22,7 +25,7 @@ final class SnapshotResolverTest: XCTestCase {
     }
 
     @MainActor
-    func testCachedLayoutRectWinsOverSnapshotRect() async throws {
+    @Test func testCachedLayoutRectWinsOverSnapshotRect() async throws {
         setUpWorkspacesForTests()
         let w = TestWindow.new(id: 13, parent: globalFocus.workspace.rootTilingContainer)
         w.lastAppliedLayoutPhysicalRect = Rect(topLeftX: 100, topLeftY: 200, width: 300, height: 400)
@@ -33,7 +36,7 @@ final class SnapshotResolverTest: XCTestCase {
     }
 
     @MainActor
-    func testSnapshotRectUsedWhenNoCachedRect() async throws {
+    @Test func testSnapshotRectUsedWhenNoCachedRect() async throws {
         setUpWorkspacesForTests()
         // No rect passed to .new and no cached layout rect → snapshot bounds are used.
         let w = TestWindow.new(id: 14, parent: globalFocus.workspace.rootTilingContainer)

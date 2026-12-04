@@ -64,7 +64,7 @@ public final class OverviewPanel: NSPanelHud {
         }
         titlesTask = Task.startUnstructured { @MainActor in
             for window in self.model.workspaces.flatMap(\.windows) where self.model.titles[window.windowId] == nil {
-                try checkCancellation()
+                try checkCancellation(.cancellable)
                 guard let title = try await Window.get(byId: window.windowId)?.getTitle(.nonCancellable) else { continue }
                 self.model.titles[window.windowId] = title
             }

@@ -1,13 +1,15 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class PreviewLayoutTest: XCTestCase {
-    override func setUp() async throws { setUpWorkspacesForTests() }
+@Suite(.serializedGlobally)
+final class PreviewLayoutTest {
+    init() { setUpWorkspacesForTests() }
 
     /// The preview must match what the live pass applies, for tiles and accordion.
-    func testPreviewMatchesLiveLayout() async throws {
+    @Test func testPreviewMatchesLiveLayout() async throws {
         for layout in [Layout.tiles, .accordion] {
             setUpWorkspacesForTests()
             let ws = globalFocus.workspace
@@ -23,7 +25,7 @@ final class PreviewLayoutTest: XCTestCase {
         }
     }
 
-    func testPreviewDoesNotNormalizeWeights() {
+    @Test func testPreviewDoesNotNormalizeWeights() {
         let ws = globalFocus.workspace
         let a = TestWindow.new(id: 1, parent: ws.rootTilingContainer, adaptiveWeight: 1)
         TestWindow.new(id: 2, parent: ws.rootTilingContainer, adaptiveWeight: 1)
@@ -33,7 +35,7 @@ final class PreviewLayoutTest: XCTestCase {
     }
 
     /// Hidden workspaces have no cached rect; the preview still lays them out on their monitor.
-    func testHiddenWorkspaceGetsRects() {
+    @Test func testHiddenWorkspaceGetsRects() {
         let hidden = Workspace.get(byName: name)
         TestWindow.new(id: 7, parent: hidden.rootTilingContainer)
         TestWindow.new(id: 8, parent: hidden.rootTilingContainer)
@@ -49,7 +51,7 @@ final class PreviewLayoutTest: XCTestCase {
     }
 
     /// asTiles is where `layout tiles` on every container would put each window, nested ones included
-    func testAsTilesMatchesLiveTilesLayout() async throws {
+    @Test func testAsTilesMatchesLiveTilesLayout() async throws {
         for layout in [Layout.accordion, .scrolling, .tabs] {
             setUpWorkspacesForTests()
             let ws = globalFocus.workspace
@@ -73,7 +75,7 @@ final class PreviewLayoutTest: XCTestCase {
     }
 
     /// A fullscreen window covers its workspace; asTiles keeps it in its tile
-    func testAsTilesPutsFullscreenWindowInItsTile() {
+    @Test func testAsTilesPutsFullscreenWindowInItsTile() {
         let ws = globalFocus.workspace
         let a = TestWindow.new(id: 1, parent: ws.rootTilingContainer)
         TestWindow.new(id: 2, parent: ws.rootTilingContainer)
@@ -85,7 +87,7 @@ final class PreviewLayoutTest: XCTestCase {
     }
 
     /// max-window-width goes by the columns the tiles make, not the accordion's single one
-    func testAsTilesClampsByTiledColumnCount() {
+    @Test func testAsTilesClampsByTiledColumnCount() {
         let ws = globalFocus.workspace
         ws.rootTilingContainer.layout = .accordion
         TestWindow.new(id: 1, parent: ws.rootTilingContainer)

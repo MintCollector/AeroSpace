@@ -1,12 +1,14 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class ClosedWindowsCacheTest: XCTestCase {
-    override func setUp() async throws { setUpWorkspacesForTests() }
+@Suite(.serializedGlobally)
+final class ClosedWindowsCacheTest {
+    init() { setUpWorkspacesForTests() }
 
-    func testRestoreSkipsMissingWindowsAndPreservesOrder() {
+    @Test func testRestoreSkipsMissingWindowsAndPreservesOrder() {
         let workspace = Workspace.get(byName: name)
         let root = workspace.rootTilingContainer
         let w1 = TestWindow.new(id: 1, parent: root)

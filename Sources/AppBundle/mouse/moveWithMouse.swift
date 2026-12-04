@@ -20,7 +20,7 @@ func movedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableR
         }
         moveWithMouseTask?.cancel()
         moveWithMouseTask = Task.startUnstructured {
-            try checkCancellation()
+            try checkCancellation(.cancellable)
             try await runLightSession(.ax(notif), token) {
                 try await moveWithMouse(window)
             }
@@ -86,7 +86,7 @@ func dropDraggedTilingWindowIfNeeded() {
 /// - The center of the target swaps the windows
 /// - The sides of the target split the target. The dropped window takes the half where it was dropped
 @MainActor
-func dropTilingWindow(_ window: Window, onto target: Window, at point: CGPoint) {
+func dropTilingWindow(_ window: Window, onto target: Window, at point: Point) {
     guard window != target, let rect = target.lastAppliedLayoutPhysicalRect, rect.width > 0 && rect.height > 0 else { return }
     let x = (point.x - rect.minX) / rect.width
     let y = (point.y - rect.minY) / rect.height
@@ -149,7 +149,7 @@ func swapWindows(mruDominant window1: Window, _ window2: Window) {
     window1.bind(to: binding2.parent, adaptiveWeight: binding2.adaptiveWeight, index: binding2.index)
 }
 
-extension CGPoint {
+extension Point {
     @MainActor
     func findWindowRecursively(
         in tree: TilingContainer,

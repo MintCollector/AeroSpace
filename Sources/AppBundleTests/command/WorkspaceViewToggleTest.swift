@@ -1,21 +1,23 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class WorkspaceViewToggleTest: XCTestCase {
-    override func setUp() async throws { setUpWorkspacesForTests() }
+@Suite(.serializedGlobally)
+final class WorkspaceViewToggleTest {
+    init() { setUpWorkspacesForTests() }
 
     // MARK: - Basic state
 
-    func testViewToggledStatesEmptyByDefault() {
+    @Test func testViewToggledStatesEmptyByDefault() {
         let ws = Workspace.get(byName: "1")
         assertEquals(ws.viewToggledStates.count, 0)
     }
 
     // MARK: - Toggle ON
 
-    func testToggleOnMergesTilingChildren() {
+    @Test func testToggleOnMergesTilingChildren() {
         let ws1 = Workspace.get(byName: "1")
         let ws2 = Workspace.get(byName: "2")
         ws1.rootTilingContainer.apply {
@@ -35,7 +37,7 @@ final class WorkspaceViewToggleTest: XCTestCase {
 
     // MARK: - Ordering
 
-    func testToggleOnAppendsWhenDonorGreaterThanHost() {
+    @Test func testToggleOnAppendsWhenDonorGreaterThanHost() {
         let ws1 = Workspace.get(byName: "1")
         let ws2 = Workspace.get(byName: "2")
         ws1.rootTilingContainer.apply {
@@ -53,7 +55,7 @@ final class WorkspaceViewToggleTest: XCTestCase {
         assertEquals((children[1] as! Window).windowId, OpaqueWindowId(2))
     }
 
-    func testToggleOnPrependsWhenDonorLessThanHost() {
+    @Test func testToggleOnPrependsWhenDonorLessThanHost() {
         let ws1 = Workspace.get(byName: "1")
         let ws2 = Workspace.get(byName: "2")
         ws1.rootTilingContainer.apply {
@@ -74,7 +76,7 @@ final class WorkspaceViewToggleTest: XCTestCase {
 
     // MARK: - Toggle OFF
 
-    func testToggleOffRestoresDonorWindows() {
+    @Test func testToggleOffRestoresDonorWindows() {
         let ws1 = Workspace.get(byName: "1")
         let ws2 = Workspace.get(byName: "2")
         ws1.rootTilingContainer.apply {
@@ -96,7 +98,7 @@ final class WorkspaceViewToggleTest: XCTestCase {
         assertEquals(ws1.viewToggledStates.count, 0)
     }
 
-    func testDissolveViewTogglesRestoresAllDonors() {
+    @Test func testDissolveViewTogglesRestoresAllDonors() {
         let ws1 = Workspace.get(byName: "1")
         let ws2 = Workspace.get(byName: "2")
         let ws3 = Workspace.get(byName: "3")
@@ -125,7 +127,7 @@ final class WorkspaceViewToggleTest: XCTestCase {
 
     // MARK: - Stale bindings
 
-    func testStaleBindingSkippedOnDissolve() {
+    @Test func testStaleBindingSkippedOnDissolve() {
         let ws1 = Workspace.get(byName: "1")
         let ws2 = Workspace.get(byName: "2")
         let ws3 = Workspace.get(byName: "3")
@@ -152,7 +154,7 @@ final class WorkspaceViewToggleTest: XCTestCase {
 
     // MARK: - Command integration
 
-    func testWorkspaceCommandViewToggle() async {
+    @Test func testWorkspaceCommandViewToggle() async {
         let ws1 = Workspace.get(byName: "1")
         let ws2 = Workspace.get(byName: "2")
         ws1.rootTilingContainer.apply {
@@ -172,7 +174,7 @@ final class WorkspaceViewToggleTest: XCTestCase {
         assertEquals(ws1.viewToggledStates.count, 1)
     }
 
-    func testWorkspaceSwitchDissolvesToggle() async {
+    @Test func testWorkspaceSwitchDissolvesToggle() async {
         let ws1 = Workspace.get(byName: "1")
         let ws2 = Workspace.get(byName: "2")
         ws1.rootTilingContainer.apply {
@@ -198,7 +200,7 @@ final class WorkspaceViewToggleTest: XCTestCase {
         assertEquals(ws1.viewToggledStates.count, 0)
     }
 
-    func testWorkspaceBackAndForthDissolvesToggle() async {
+    @Test func testWorkspaceBackAndForthDissolvesToggle() async {
         let ws1 = Workspace.get(byName: "1")
         let ws2 = Workspace.get(byName: "2")
         ws1.rootTilingContainer.apply {
@@ -225,22 +227,22 @@ final class WorkspaceViewToggleTest: XCTestCase {
 
     // MARK: - Parsing
 
-    func testParseViewToggle() {
+    @Test func testParseViewToggle() {
         testParseSingleCommandSucc(
             "workspace --view-toggle 2",
             WorkspaceCmdArgs(rawArgs: []).with(\.viewToggle, true).with(\.target, .initialized(.direct(.parse("2").getOrDie()))),
         )
     }
 
-    func testParseViewToggleIncompatibleWithWrapAround() {
-        XCTAssertNotNil(parseCommand("workspace --view-toggle --wrap-around next").errorOrNil)
+    @Test func testParseViewToggleIncompatibleWithWrapAround() {
+        #expect(parseCommand("workspace --view-toggle --wrap-around next").errorOrNil != nil)
     }
 
-    func testParseViewToggleIncompatibleWithAutoBackAndForth() {
-        XCTAssertNotNil(parseCommand("workspace --view-toggle --auto-back-and-forth 2").errorOrNil)
+    @Test func testParseViewToggleIncompatibleWithAutoBackAndForth() {
+        #expect(parseCommand("workspace --view-toggle --auto-back-and-forth 2").errorOrNil != nil)
     }
 
-    func testParseViewToggleIncompatibleWithRelative() {
-        XCTAssertNotNil(parseCommand("workspace --view-toggle next").errorOrNil)
+    @Test func testParseViewToggleIncompatibleWithRelative() {
+        #expect(parseCommand("workspace --view-toggle next").errorOrNil != nil)
     }
 }

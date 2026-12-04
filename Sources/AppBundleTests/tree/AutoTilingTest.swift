@@ -1,10 +1,12 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class AutoTilingTest: XCTestCase {
-    override func setUp() async throws {
+@Suite(.serializedGlobally)
+final class AutoTilingTest {
+    init() {
         setUpWorkspacesForTests()
         config.enableAutoTiling = true
         config.enableNormalizationFlattenContainers = true
@@ -20,7 +22,7 @@ final class AutoTilingTest: XCTestCase {
         return window
     }
 
-    func testFirstTwoWindowsUseRootOrientation() {
+    @Test func testFirstTwoWindowsUseRootOrientation() {
         let workspace = Workspace.get(byName: name)
         openWindow(1, on: workspace)
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1)]))
@@ -28,7 +30,7 @@ final class AutoTilingTest: XCTestCase {
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(2)]))
     }
 
-    func testThirdWindowStacksAndFurtherSplitsAlternate() {
+    @Test func testThirdWindowStacksAndFurtherSplitsAlternate() {
         let workspace = Workspace.get(byName: name)
         for id: OpaqueWindowId in [1, 2, 3] { openWindow(id, on: workspace) }
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
@@ -40,7 +42,7 @@ final class AutoTilingTest: XCTestCase {
         ]))
     }
 
-    func testSplitsMostRecentlyFocusedTileAndPreservesWeights() {
+    @Test func testSplitsMostRecentlyFocusedTileAndPreservesWeights() {
         let workspace = Workspace.get(byName: name)
         let first = openWindow(1, on: workspace)
         let second = openWindow(2, on: workspace)
@@ -56,7 +58,7 @@ final class AutoTilingTest: XCTestCase {
         assertEquals(first.getWeight(.v), third.getWeight(.v))
     }
 
-    func testVerticalRootSplitsHorizontally() {
+    @Test func testVerticalRootSplitsHorizontally() {
         config.defaultRootContainerOrientation = .vertical
         let workspace = Workspace.get(byName: name)
         for id: OpaqueWindowId in [1, 2, 3] { openWindow(id, on: workspace) }
@@ -65,7 +67,7 @@ final class AutoTilingTest: XCTestCase {
         ]))
     }
 
-    func testDisabledPreservesSiblingInsertion() {
+    @Test func testDisabledPreservesSiblingInsertion() {
         config.enableAutoTiling = false
         let workspace = Workspace.get(byName: name)
         for id: OpaqueWindowId in [1, 2, 3] { openWindow(id, on: workspace) }
@@ -74,7 +76,7 @@ final class AutoTilingTest: XCTestCase {
         ]))
     }
 
-    func testAccordionKeepsSiblingInsertion() {
+    @Test func testAccordionKeepsSiblingInsertion() {
         config.defaultRootContainerLayout = .accordion
         let workspace = Workspace.get(byName: name)
         for id: OpaqueWindowId in [1, 2, 3] { openWindow(id, on: workspace) }
@@ -83,7 +85,7 @@ final class AutoTilingTest: XCTestCase {
         ]))
     }
 
-    func testFloatingFocusSplitsMostRecentTile() {
+    @Test func testFloatingFocusSplitsMostRecentTile() {
         let workspace = Workspace.get(byName: name)
         openWindow(1, on: workspace)
         openWindow(2, on: workspace)
@@ -96,7 +98,7 @@ final class AutoTilingTest: XCTestCase {
         assertTrue(floating.isFloating)
     }
 
-    func testSecondWindowOpensNextToTheLastWindowOfCollapsedStack() {
+    @Test func testSecondWindowOpensNextToTheLastWindowOfCollapsedStack() {
         let workspace = Workspace.get(byName: name)
         let first = openWindow(1, on: workspace)
         let second = openWindow(2, on: workspace)
@@ -112,7 +114,7 @@ final class AutoTilingTest: XCTestCase {
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(2), .window(4)]))
     }
 
-    func testWideTileIsSplitSideBySideAndTallTileIsStacked() {
+    @Test func testWideTileIsSplitSideBySideAndTallTileIsStacked() {
         let workspace = Workspace.get(byName: name)
         openWindow(1, on: workspace)
         let second = openWindow(2, on: workspace)
@@ -131,7 +133,7 @@ final class AutoTilingTest: XCTestCase {
         ]))
     }
 
-    func testFloatingToTilingSplitsMostRecentTile() async {
+    @Test func testFloatingToTilingSplitsMostRecentTile() async {
         let workspace = Workspace.get(byName: name)
         openWindow(1, on: workspace)
         let second = openWindow(2, on: workspace)
@@ -146,7 +148,7 @@ final class AutoTilingTest: XCTestCase {
         ]))
     }
 
-    func testDropOntoTheCenterSwapsAndDropOntoTheSideSplits() {
+    @Test func testDropOntoTheCenterSwapsAndDropOntoTheSideSplits() {
         let workspace = Workspace.get(byName: name)
         let first = openWindow(1, on: workspace)
         let second = openWindow(2, on: workspace)
@@ -155,7 +157,7 @@ final class AutoTilingTest: XCTestCase {
         first.lastAppliedLayoutPhysicalRect = Rect(topLeftX: 0, topLeftY: 0, width: 1000, height: 1000)
         second.lastAppliedLayoutPhysicalRect = Rect(topLeftX: 1000, topLeftY: 0, width: 1000, height: 500)
 
-        dropTilingWindow(third, onto: first, at: CGPoint(x: 500, y: 500)) // The center
+        dropTilingWindow(third, onto: first, at: Point(x: 500, y: 500)) // The center
         workspace.normalizeContainers()
         assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
             .window(3), .v_tiles([.window(2), .window(1)]),
@@ -163,7 +165,7 @@ final class AutoTilingTest: XCTestCase {
 
         // The bottom side of 2 => 3 goes below 2. 2 and 1 are already stacked => 3 takes the half of 2
         second.setWeight(.v, 400)
-        dropTilingWindow(third, onto: second, at: CGPoint(x: 1500, y: 480))
+        dropTilingWindow(third, onto: second, at: Point(x: 1500, y: 480))
         workspace.normalizeContainers()
         assertEquals(workspace.rootTilingContainer.layoutDescription, .v_tiles([.window(2), .window(3), .window(1)]))
         assertEquals(second.getWeight(.v), 200)
@@ -171,14 +173,14 @@ final class AutoTilingTest: XCTestCase {
 
         // The left side of 1 => a container is created, 3 goes to the left of 1
         first.lastAppliedLayoutPhysicalRect = Rect(topLeftX: 0, topLeftY: 500, width: 2000, height: 500)
-        dropTilingWindow(third, onto: first, at: CGPoint(x: 100, y: 750))
+        dropTilingWindow(third, onto: first, at: Point(x: 100, y: 750))
         workspace.normalizeContainers()
         assertEquals(workspace.rootTilingContainer.layoutDescription, .v_tiles([
             .window(2), .h_tiles([.window(3), .window(1)]),
         ]))
     }
 
-    func testMovingWindowToWorkspaceSplitsMostRecentTile() async {
+    @Test func testMovingWindowToWorkspaceSplitsMostRecentTile() async {
         let target = Workspace.get(byName: "b")
         let first = openWindow(1, on: target)
         openWindow(2, on: target)
@@ -192,10 +194,10 @@ final class AutoTilingTest: XCTestCase {
         assertEquals(target.rootTilingContainer.layoutDescription, .h_tiles([
             .v_tiles([.window(1), .window(3)]), .window(2),
         ]))
-        XCTAssertTrue(source.isEffectivelyEmpty)
+        #expect(source.isEffectivelyEmpty)
     }
 
-    func testMovingWindowToWorkspaceWithSingleTileKeepsSiblingInsertion() async {
+    @Test func testMovingWindowToWorkspaceWithSingleTileKeepsSiblingInsertion() async {
         let target = Workspace.get(byName: "b")
         openWindow(1, on: target)
         let moved = openWindow(2, on: Workspace.get(byName: "a"))
@@ -206,7 +208,7 @@ final class AutoTilingTest: XCTestCase {
         assertEquals(target.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(2)]))
     }
 
-    func testMovingWindowToWorkspaceDoesNotSplitWhenDisabled() async {
+    @Test func testMovingWindowToWorkspaceDoesNotSplitWhenDisabled() async {
         config.enableAutoTiling = false
         let target = Workspace.get(byName: "b")
         openWindow(1, on: target)
@@ -219,7 +221,7 @@ final class AutoTilingTest: XCTestCase {
         assertEquals(target.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(2), .window(3)]))
     }
 
-    func testRetilingExistingWindowDoesNotSplit() async throws {
+    @Test func testRetilingExistingWindowDoesNotSplit() async throws {
         let workspace = Workspace.get(byName: name)
         openWindow(1, on: workspace)
         openWindow(2, on: workspace)
@@ -231,7 +233,7 @@ final class AutoTilingTest: XCTestCase {
         ]))
     }
 
-    func testClosingSplitWindowRestoresOriginalTile() {
+    @Test func testClosingSplitWindowRestoresOriginalTile() {
         let workspace = Workspace.get(byName: name)
         openWindow(1, on: workspace)
         openWindow(2, on: workspace)
@@ -245,7 +247,7 @@ final class AutoTilingTest: XCTestCase {
         ]))
     }
 
-    func testFloatingRuleRemovesTemporarySplit() async {
+    @Test func testFloatingRuleRemovesTemporarySplit() async {
         let workspace = Workspace.get(byName: name)
         openWindow(1, on: workspace)
         openWindow(2, on: workspace)

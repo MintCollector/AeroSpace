@@ -1,12 +1,14 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class WindowVisibilityTest: XCTestCase {
-    override func setUp() async throws { setUpWorkspacesForTests() }
+@Suite(.serializedGlobally)
+final class WindowVisibilityTest {
+    init() { setUpWorkspacesForTests() }
 
-    func testPeekPageRestoresWhenMadeFloating() async throws {
+    @Test func testPeekPageRestoresWhenMadeFloating() async throws {
         config.scrollingPeekWidth = 40
         let workspace = Workspace.get(byName: name)
         let root = workspace.rootTilingContainer
@@ -25,12 +27,12 @@ final class WindowVisibilityTest: XCTestCase {
         let rect = try await third.getAxRect(.nonCancellable).orDie()
         let viewport = workspace.workspaceMonitorInfo.visibleRect
         assertEquals(third.isFloating, true)
-        XCTAssertGreaterThanOrEqual(rect.minX, viewport.minX)
-        XCTAssertLessThanOrEqual(rect.maxX, viewport.maxX)
+        #expect(rect.minX >= viewport.minX)
+        #expect(rect.maxX <= viewport.maxX)
         assertEquals(viewport.contains(rect.center), true)
     }
 
-    func testDisablingRestoresHiddenPagesAndTabsAndPreservesTheirLayouts() async throws {
+    @Test func testDisablingRestoresHiddenPagesAndTabsAndPreservesTheirLayouts() async throws {
         let wasEnabled = TrayMenuModel.shared.isEnabled
         defer { TrayMenuModel.shared.isEnabled = wasEnabled }
         TrayMenuModel.shared.isEnabled = true
@@ -70,7 +72,7 @@ final class WindowVisibilityTest: XCTestCase {
         assertEquals(activeTab.isHiddenInCorner, false)
     }
 
-    func testScrollingWindowsStayHiddenAcrossWorkspaceSwitches() async throws {
+    @Test func testScrollingWindowsStayHiddenAcrossWorkspaceSwitches() async throws {
         let workspace = Workspace.get(byName: name)
         let root = workspace.rootTilingContainer
         root.layout = .scrolling
@@ -111,7 +113,7 @@ final class WindowVisibilityTest: XCTestCase {
         assertEquals(hiddenPage.isHiddenInCorner, true)
     }
 
-    func testPeekPageIsLaidOutInsteadOfHiddenAndStillRestores() async throws {
+    @Test func testPeekPageIsLaidOutInsteadOfHiddenAndStillRestores() async throws {
         config.scrollingPeekWidth = 40
         let workspace = Workspace.get(byName: name)
         let root = workspace.rootTilingContainer
@@ -133,7 +135,7 @@ final class WindowVisibilityTest: XCTestCase {
         assertEquals(rightPage.isHiddenInCorner, false)
         assertEquals(peekPage.isHiddenInCorner, false)
         assertEquals(parkedPage.isHiddenInCorner, true)
-        XCTAssertNil(parkedPage.lastAppliedLayoutPhysicalRect)
+        #expect(parkedPage.lastAppliedLayoutPhysicalRect == nil)
 
         let parkedSize = try await parkedPage.getAxSize(.nonCancellable)
         let corner = workspace.workspaceMonitorInfo.optimalHideCorner(monitors: globalUnsortedMonitorInfos)
@@ -157,7 +159,7 @@ final class WindowVisibilityTest: XCTestCase {
         root.scrollingIndex = 0
         _ = try await workspace.layoutWorkspace()
         assertEquals(parkedPage.isHiddenInCorner, true)
-        XCTAssertNil(parkedPage.lastAppliedLayoutPhysicalRect)
+        #expect(parkedPage.lastAppliedLayoutPhysicalRect == nil)
 
         // Disabling the window manager must restore every page, peeking or parked, onto the monitor
         let wasEnabled = TrayMenuModel.shared.isEnabled
@@ -171,7 +173,7 @@ final class WindowVisibilityTest: XCTestCase {
         }
     }
 
-    func testRightSpillBandSuppressesScrollingPeek() {
+    @Test func testRightSpillBandSuppressesScrollingPeek() {
         let monitor = mainMonitorInfo
         let rect = monitor.rect
         func at(x: CGFloat, y: CGFloat) -> VisibilityTestMonitor {
@@ -199,7 +201,7 @@ final class WindowVisibilityTest: XCTestCase {
         assertEquals(monitor.hasMonitorInRightSpillBand(monitors: [monitor, belowRight]), false)
     }
 
-    func testHiddenTabRestoresWhenMadeFloating() async throws {
+    @Test func testHiddenTabRestoresWhenMadeFloating() async throws {
         let workspace = Workspace.get(byName: name)
         let root = workspace.rootTilingContainer
         let original = Rect(topLeftX: 100, topLeftY: 100, width: 600, height: 400)
@@ -219,7 +221,7 @@ final class WindowVisibilityTest: XCTestCase {
         assertEquals(actual.size, original.size)
     }
 
-    func testHidingUsesActualWindowSizeAndPreservesFloatingPosition() async throws {
+    @Test func testHidingUsesActualWindowSizeAndPreservesFloatingPosition() async throws {
         let workspace = Workspace.get(byName: name)
         let original = Rect(topLeftX: 100, topLeftY: 100, width: 700, height: 500)
         let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: original)
@@ -227,7 +229,7 @@ final class WindowVisibilityTest: XCTestCase {
 
         try await window.hideInCorner(.bottomLeftCorner)
         let hidden = try await window.getAxRect(.nonCancellable).orDie()
-        assertEquals(hidden.topLeftCorner, CGPoint(x: monitorRect.minX - original.width + 1, y: monitorRect.maxY - 1))
+        assertEquals(hidden.topLeftCorner, Point(x: monitorRect.minX - original.width + 1, y: monitorRect.maxY - 1))
         assertEquals(hidden.size, original.size)
 
         try await window.hideInCorner(.bottomRightCorner)
@@ -239,7 +241,7 @@ final class WindowVisibilityTest: XCTestCase {
 
     // move-mouse runs from on-focus-changed before layout unhides the newly focused window. It must aim at
     // where the window was on screen, not at the hide corner (that sent the mouse onto a hot corner).
-    func testMouseTargetRectOfHiddenWindowIsItsOnScreenRect() async throws {
+    @Test func testMouseTargetRectOfHiddenWindowIsItsOnScreenRect() async throws {
         let workspace = Workspace.get(byName: name)
         let original = Rect(topLeftX: 100, topLeftY: 100, width: 700, height: 500)
         let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer, rect: original)
@@ -251,7 +253,7 @@ final class WindowVisibilityTest: XCTestCase {
         assertEquals(target.size, original.size)
     }
 
-    func testHideCornerAvoidsAdjacentDisplays() {
+    @Test func testHideCornerAvoidsAdjacentDisplays() {
         let monitor = mainMonitorInfo
         let right = VisibilityTestMonitor(rect: Rect(topLeftX: monitor.rect.maxX, topLeftY: 0, width: 1920, height: 1080))
         let left = VisibilityTestMonitor(rect: Rect(topLeftX: -1920, topLeftY: 0, width: 1920, height: 1080))

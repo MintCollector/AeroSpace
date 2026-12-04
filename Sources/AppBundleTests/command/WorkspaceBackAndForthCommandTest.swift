@@ -1,12 +1,14 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class WorkspaceBackAndForthCommandTest: XCTestCase {
-    override func setUp() async throws { setUpWorkspacesForTests() }
+@Suite(.serializedGlobally)
+final class WorkspaceBackAndForthCommandTest {
+    init() { setUpWorkspacesForTests() }
 
-    func testParse() {
+    @Test func testParse() {
         testParseSingleCommandSucc("workspace-back-and-forth", WorkspaceBackAndForthCmdArgs(rawArgs: []))
         testParseSingleCommandSucc("workspace-back-and-forth --monitor 2", WorkspaceBackAndForthCmdArgs(rawArgs: []).with(\.monitor, .id(2)))
         testParseSingleCommandSucc("workspace-back-and-forth --monitor focused", WorkspaceBackAndForthCmdArgs(rawArgs: []).with(\.monitor, .focused))
@@ -18,7 +20,7 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
         assertNotNil(parseCommand("workspace-back-and-forth --monitor").errorOrNil)
     }
 
-    func testGoesBackAndForth() async {
+    @Test func testGoesBackAndForth() async {
         assertTrue(Workspace.get(byName: "a").focusWorkspace())
         trackVisibleWorkspaces() // A refresh session runs after every switch
         assertTrue(Workspace.get(byName: "b").focusWorkspace())
@@ -32,7 +34,7 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
         assertEquals(globalFocus.workspace.name, "b")
     }
 
-    func testMonitorFlag() async {
+    @Test func testMonitorFlag() async {
         assertTrue(Workspace.get(byName: "a").focusWorkspace())
         trackVisibleWorkspaces()
         assertTrue(Workspace.get(byName: "b").focusWorkspace())
@@ -55,7 +57,7 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
         assertEquals(globalFocus.workspace.name, "b")
     }
 
-    func testNothingToGoBackTo_fails() async {
+    @Test func testNothingToGoBackTo_fails() async {
         assertTrue(Workspace.get(byName: "a").focusWorkspace())
 
         let result = await runCommand("workspace-back-and-forth")
@@ -64,7 +66,7 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
         assertEquals(globalFocus.workspace.name, "a")
     }
 
-    func testSwitchEarlierInTheSameSequenceCounts() async {
+    @Test func testSwitchEarlierInTheSameSequenceCounts() async {
         assertTrue(Workspace.get(byName: "a").focusWorkspace())
         trackVisibleWorkspaces()
         assertTrue(Workspace.get(byName: "b").focusWorkspace()) // No refresh session since
@@ -73,7 +75,7 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
         assertEquals(globalFocus.workspace.name, "a")
     }
 
-    func testSkipsDotWorkspaces() async {
+    @Test func testSkipsDotWorkspaces() async {
         assertTrue(Workspace.get(byName: "a").focusWorkspace())
         trackVisibleWorkspaces()
         assertTrue(Workspace.get(byName: "b").focusWorkspace())
@@ -88,9 +90,9 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
         assertEquals(globalFocus.workspace.name, "a")
     }
 
-    func testHistoryIsPerMonitor() {
-        let left = CGPoint(x: 0, y: 0)
-        let right = CGPoint(x: 1920, y: 0)
+    @Test func testHistoryIsPerMonitor() {
+        let left = Point(x: 0, y: 0)
+        let right = Point(x: 1920, y: 0)
         recordVisibleWorkspaces([left: "a", right: "x"])
         recordVisibleWorkspaces([left: "b", right: "x"])
         recordVisibleWorkspaces([left: "b", right: "y"])
@@ -101,7 +103,7 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
         assertEquals(monitorWorkspaceHistory, [left: ["b", "a"], right: ["x"]])
     }
 
-    func testSkipsWorkspaceOnAScreen() {
+    @Test func testSkipsWorkspaceOnAScreen() {
         let right = TestMonitor(x: 1920)
         recordVisibleWorkspaces([right.rect.topLeftCorner: "b"])
         recordVisibleWorkspaces([right.rect.topLeftCorner: "a"])
@@ -111,7 +113,7 @@ final class WorkspaceBackAndForthCommandTest: XCTestCase {
         assertEquals(right.backAndForthWorkspace?.name, "b")
     }
 
-    func testSkipsWorkspaceForceAssignedToAnotherMonitor() {
+    @Test func testSkipsWorkspaceForceAssignedToAnotherMonitor() {
         config.workspaceToMonitorForceAssignment = ["pinned": [.main]]
         let right = TestMonitor(x: 1920)
         recordVisibleWorkspaces([right.rect.topLeftCorner: "free"])

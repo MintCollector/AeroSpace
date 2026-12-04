@@ -1,10 +1,12 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class FloatingArrivalTest: XCTestCase {
-    override func setUp() async throws {
+@Suite(.serializedGlobally)
+final class FloatingArrivalTest {
+    init() {
         setUpWorkspacesForTests()
         workspacesNeedingFloatingRaise = []
     }
@@ -23,35 +25,35 @@ final class FloatingArrivalTest: XCTestCase {
         return a
     }
 
-    func testArrivingFocusesTheFloatingWindow() async {
+    @Test func testArrivingFocusesTheFloatingWindow() async {
         let a = await setUpWorkspaceA()
 
         assertTrue(a.focusWorkspace())
         assertEquals(globalFocus.windowOrNil?.windowId, 1)
     }
 
-    func testWorkspaceAlreadyOnScreenKeepsItsFocusedWindow() async {
+    @Test func testWorkspaceAlreadyOnScreenKeepsItsFocusedWindow() async {
         let a = await setUpWorkspaceA()
-        recordVisibleWorkspaces([mainMonitorInfo.rect.topLeftCorner: "b", CGPoint(x: 1920, y: 0): "a"]) // a on another monitor
+        recordVisibleWorkspaces([mainMonitorInfo.rect.topLeftCorner: "b", Point(x: 1920, y: 0): "a"]) // a on another monitor
 
         assertTrue(a.focusWorkspace())
         assertEquals(globalFocus.windowOrNil?.windowId, 2)
     }
 
-    func testRaiseOnlyOnArrival() async {
+    @Test func testRaiseOnlyOnArrival() async {
         let a = await setUpWorkspaceA()
         assertTrue(a.focusWorkspace())
         await checkOnFocusChangedCallbacks_nonCancellable()
         assertEquals(workspacesNeedingFloatingRaise, ["a"])
 
         workspacesNeedingFloatingRaise = []
-        recordVisibleWorkspaces([mainMonitorInfo.rect.topLeftCorner: "a", CGPoint(x: 1920, y: 0): "b"]) // b on another monitor
+        recordVisibleWorkspaces([mainMonitorInfo.rect.topLeftCorner: "a", Point(x: 1920, y: 0): "b"]) // b on another monitor
         assertTrue(Workspace.get(byName: "b").focusWorkspace())
         await checkOnFocusChangedCallbacks_nonCancellable()
         assertEquals(workspacesNeedingFloatingRaise, [])
     }
 
-    func testDotWorkspaceStopDoesntTakeTheMonitorOffScreen() {
+    @Test func testDotWorkspaceStopDoesntTakeTheMonitorOffScreen() {
         let point = mainMonitorInfo.rect.topLeftCorner
         recordVisibleWorkspaces([point: "a"])
         recordVisibleWorkspaces([point: ".scratchpad"]) // aero-helper takes a window out of it

@@ -1,9 +1,12 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
-final class NativeFocusTest: XCTestCase {
-    func testPreCancelledJobRunsNoActions() {
+@MainActor
+@Suite(.serializedGlobally)
+final class NativeFocusTest {
+    @Test func testPreCancelledJobRunsNoActions() {
         let job = RunLoopJob(.cancellable)
         job.cancel()
         var actions: [String] = []
@@ -20,7 +23,7 @@ final class NativeFocusTest: XCTestCase {
         assertEquals(actions, [])
     }
 
-    func testCancellationDuringSetMainSkipsRaiseAndActivate() {
+    @Test func testCancellationDuringSetMainSkipsRaiseAndActivate() {
         let job = RunLoopJob(.cancellable)
         var actions: [String] = []
 
@@ -39,7 +42,7 @@ final class NativeFocusTest: XCTestCase {
         assertEquals(actions, ["setMain"])
     }
 
-    func testCancellationDuringRaiseSkipsActivate() {
+    @Test func testCancellationDuringRaiseSkipsActivate() {
         let job = RunLoopJob(.cancellable)
         var actions: [String] = []
 
@@ -58,7 +61,7 @@ final class NativeFocusTest: XCTestCase {
         assertEquals(actions, ["setMain", "raise"])
     }
 
-    func testUncancelledJobRunsActionsOnceInOrder() throws {
+    @Test func testUncancelledJobRunsActionsOnceInOrder() throws {
         let job = RunLoopJob(.cancellable)
         var actions: [String] = []
 
@@ -72,7 +75,7 @@ final class NativeFocusTest: XCTestCase {
         assertEquals(actions, ["setMain", "raise", "activate"])
     }
 
-    func testSupersededJobStopsAndNewJobCompletes() throws {
+    @Test func testSupersededJobStopsAndNewJobCompletes() throws {
         let firstJob = RunLoopJob(.cancellable)
         let secondJob = RunLoopJob(.cancellable)
         var actions: [String] = []
@@ -99,7 +102,7 @@ final class NativeFocusTest: XCTestCase {
         assertEquals(actions, ["first.setMain", "second.setMain", "second.raise", "second.activate"])
     }
 
-    func testNonCancellableJobRunsActionsAfterCancel() throws {
+    @Test func testNonCancellableJobRunsActionsAfterCancel() throws {
         let job = RunLoopJob(.nonCancellable)
         job.cancel()
         var actions: [String] = []
@@ -116,17 +119,16 @@ final class NativeFocusTest: XCTestCase {
     }
 
     private func assertCancellation(
-        file: StaticString = #filePath,
-        line: UInt = #line,
+        sourceLocation: SourceLocation = #_sourceLocation,
         _ body: () throws -> Void,
     ) {
         do {
             try body()
-            failExpectedActual("CancellationError", "no error thrown", file: file, line: line)
+            failExpectedActual("CancellationError", "no error thrown", sourceLocation: sourceLocation)
         } catch is CancellationError {
             // expected
         } catch {
-            failExpectedActual("CancellationError", error, file: file, line: line)
+            failExpectedActual("CancellationError", error, sourceLocation: sourceLocation)
         }
     }
 }

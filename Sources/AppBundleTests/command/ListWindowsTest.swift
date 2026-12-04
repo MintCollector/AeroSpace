@@ -1,12 +1,14 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
 @MainActor
-final class ListWindowsTest: XCTestCase {
-    override func setUp() async throws { setUpWorkspacesForTests() }
+@Suite(.serializedGlobally)
+struct ListWindowsTest {
+    init() { setUpWorkspacesForTests() }
 
-    func testParse() {
+    @Test func testParse() {
         assertEquals(parseCommand("list-windows --pid 1").errorOrNil, "Mandatory option is not specified (--focused|--all|--monitor|--workspace)")
         assertNil(parseCommand("list-windows --workspace M --pid 1").errorOrNil)
         assertEquals(parseCommand("list-windows --pid 1 --focused").errorOrNil, "--focused conflicts with other \"filtering\" flags")
@@ -33,7 +35,7 @@ final class ListWindowsTest: XCTestCase {
         assertNil(parseCommand("list-windows --all --format '%{window-title}' --json").errorOrNil)
     }
 
-    func testParseSort() {
+    @Test func testParseSort() {
         // Default sort: empty == preserve tree traversal order (fork default)
         assertEquals((parseCommand("list-windows --all").cmdOrNil?.singleCmdOrNil as? ListWindowsCommand)?.args.sort, [SortOption]())
         // Single value
@@ -49,7 +51,7 @@ final class ListWindowsTest: XCTestCase {
         assertEquals(parseCommand("list-windows --all --sort").errorOrNil, "ERROR: '--sort' requires a value. Valid options: recent, app-name, window-title")
     }
 
-    func testSortOrdering() {
+    @Test func testSortOrdering() {
         Workspace.get(byName: name).rootTilingContainer.apply {
             let w1 = TestWindow.new(id: 1, parent: $0)
             let w2 = TestWindow.new(id: 2, parent: $0)
@@ -72,7 +74,7 @@ final class ListWindowsTest: XCTestCase {
         }
     }
 
-    func testInterpolationVariablesConsistency() {
+    @Test func testInterpolationVariablesConsistency() {
         for kind in AeroObjKind.allCases {
             switch kind {
                 case .window:
@@ -87,7 +89,7 @@ final class ListWindowsTest: XCTestCase {
         }
     }
 
-    func testResolveRectPrefersCachedLayoutRect() async throws {
+    @Test func testResolveRectPrefersCachedLayoutRect() async throws {
         let parent = Workspace.get(byName: name).rootTilingContainer
         // AX would report this rect; the cached layout rect is deliberately different.
         let w = TestWindow.new(id: 7, parent: parent, rect: Rect(topLeftX: 1, topLeftY: 2, width: 3, height: 4))
@@ -100,7 +102,7 @@ final class ListWindowsTest: XCTestCase {
         assertEquals(resolved.rect?.height, 40)
     }
 
-    func testFormat() {
+    @Test func testFormat() {
         Workspace.get(byName: name).rootTilingContainer.apply {
             let windows = [
                 AeroObj.window(.prefetched(window: TestWindow.new(id: 2, parent: $0), title: "non-empty")),
@@ -126,14 +128,14 @@ final class ListWindowsTest: XCTestCase {
         }
     }
 
-    func testRunFocusedNoWindow() async {
+    @Test func testRunFocusedNoWindow() async {
         let result = await parseCommand("list-windows --focused --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)
         assertEquals(result.stderr, [noWindowIsFocused])
         assertEquals(result.stdout, [])
     }
 
-    func testRunFocusedHappy() async {
+    @Test func testRunFocusedHappy() async {
         Workspace.get(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
@@ -144,7 +146,7 @@ final class ListWindowsTest: XCTestCase {
         assertEquals(result.stdout, ["1"])
     }
 
-    func testRunAll() async {
+    @Test func testRunAll() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
         let result = await parseCommand("list-windows --all --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -153,7 +155,7 @@ final class ListWindowsTest: XCTestCase {
         assertEquals(result.stdout.sorted(), ["1", "2"])
     }
 
-    func testRunCount() async {
+    @Test func testRunCount() async {
         let workspace = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
@@ -163,7 +165,7 @@ final class ListWindowsTest: XCTestCase {
         assertEquals(result.stdout, ["3"])
     }
 
-    func testRunAllSkipsTombstones() async {
+    @Test func testRunAllSkipsTombstones() async {
         let workspace = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         TestWindow.new(id: 2, parent: workspace.rootTilingContainer).lifeStatus = .dead
@@ -179,7 +181,7 @@ final class ListWindowsTest: XCTestCase {
         assertEquals(count.stdout, ["1"])
     }
 
-    func testRunJson() async {
+    @Test func testRunJson() async {
         TestWindow.new(id: 7, parent: Workspace.get(byName: "a").rootTilingContainer)
         let result = await parseCommand("list-windows --all --format '%{window-id}' --json").cmdOrDie.run(.defaultEnv, .emptyStdin)
         let expected = JSONEncoder.aeroSpaceDefault.encodeToString([["window-id": 7]])
@@ -187,7 +189,7 @@ final class ListWindowsTest: XCTestCase {
         assertEquals(result.stdout, [expected])
     }
 
-    func testRunFilterByWorkspaceName() async {
+    @Test func testRunFilterByWorkspaceName() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
         let result = await parseCommand("list-windows --workspace a --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -195,7 +197,7 @@ final class ListWindowsTest: XCTestCase {
         assertEquals(result.stdout, ["1"])
     }
 
-    func testRunFilterByWorkspaceFocused() async {
+    @Test func testRunFilterByWorkspaceFocused() async {
         let workspaceA = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspaceA.rootTilingContainer)
         TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
@@ -205,7 +207,7 @@ final class ListWindowsTest: XCTestCase {
         assertEquals(result.stdout, ["1"])
     }
 
-    func testRunFilterByWorkspaceVisible() async {
+    @Test func testRunFilterByWorkspaceVisible() async {
         let workspaceA = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspaceA.rootTilingContainer)
         TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
@@ -215,14 +217,14 @@ final class ListWindowsTest: XCTestCase {
         assertEquals(result.stdout, ["1"])
     }
 
-    func testRunFilterByMonitor() async {
+    @Test func testRunFilterByMonitor() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         let result = await parseCommand("list-windows --monitor focused --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stdout, ["1"])
     }
 
-    func testRunInvalidMonitor() async {
+    @Test func testRunInvalidMonitor() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         let result = await parseCommand("list-windows --monitor 99 --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)
@@ -230,7 +232,7 @@ final class ListWindowsTest: XCTestCase {
         assertEquals(result.stderr, ["Invalid monitor ID: 99"])
     }
 
-    func testRunFilterByPid() async {
+    @Test func testRunFilterByPid() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         let matching = await parseCommand("list-windows --monitor all --pid 0 --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(matching.exitCode.rawValue, 0)
@@ -241,7 +243,7 @@ final class ListWindowsTest: XCTestCase {
         assertEquals(mismatching.stdout, [])
     }
 
-    func testRunFilterByAppBundleId() async {
+    @Test func testRunFilterByAppBundleId() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         let matching = await parseCommand("list-windows --monitor all --app-bundle-id bobko.AeroSpace.test-app --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(matching.exitCode.rawValue, 0)
@@ -252,7 +254,7 @@ final class ListWindowsTest: XCTestCase {
         assertEquals(mismatching.stdout, [])
     }
 
-    func testAllFormatVariable() {
+    @Test func testAllFormatVariable() {
         // Test that %{all} without --json fails at parsing level
         assertEquals(parseCommand("list-windows --all --format '%{all}'").errorOrNil, "'%{all}' format option requires --json flag")
 
@@ -268,7 +270,7 @@ final class ListWindowsTest: XCTestCase {
         assertNil(parseCommand("list-windows --all --format ' %{all} ' --json").errorOrNil)
     }
 
-    func testOrientationInterpolationVariables() {
+    @Test func testOrientationInterpolationVariables() {
         Workspace.get(byName: name).rootTilingContainer.apply {
             $0.changeOrientation(.h)
             let window = TestWindow.new(id: 1, parent: $0)

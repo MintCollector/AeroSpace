@@ -1,9 +1,12 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
-final class RegistrationOrderTest: XCTestCase {
-    func testSortsLeftToRightThenTopToBottomNilLast() {
+@MainActor
+@Suite(.serializedGlobally)
+final class RegistrationOrderTest {
+    @Test func testSortsLeftToRightThenTopToBottomNilLast() {
         let items: [(id: String, rect: Rect?)] = [
             ("a", Rect(topLeftX: 100, topLeftY: 0, width: 10, height: 10)),
             ("b", Rect(topLeftX: 0, topLeftY: 50, width: 10, height: 10)),
@@ -14,7 +17,7 @@ final class RegistrationOrderTest: XCTestCase {
         assertEquals(order, ["c", "b", "a", "d"])
     }
 
-    func testStableForEqualRects() {
+    @Test func testStableForEqualRects() {
         let r = Rect(topLeftX: 5, topLeftY: 5, width: 1, height: 1)
         let items: [(id: Int, rect: Rect?)] = [(1, r), (2, r), (3, r)]
         let order = sortedForRegistration(items, rectOf: { $0.rect }).map { $0.id }

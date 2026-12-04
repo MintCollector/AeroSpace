@@ -1,21 +1,24 @@
 @testable import AppBundle
 import Common
-import XCTest
+import Foundation
+import Testing
 
-final class LayoutCmdArgsTest: XCTestCase {
-    func testParseSticky() {
+@MainActor
+@Suite(.serializedGlobally)
+final class LayoutCmdArgsTest {
+    @Test func testParseSticky() {
         let cmd = parseCommand("layout sticky").cmdOrDie.singleCmdOrDie as! LayoutCommand
         assertEquals(cmd.args.toggleBetween.val, [.sticky])
     }
 
-    func testParseStickyAmongOthers() {
+    @Test func testParseStickyAmongOthers() {
         let cmd = parseCommand("layout sticky floating").cmdOrDie.singleCmdOrDie as! LayoutCommand
         assertEquals(cmd.args.toggleBetween.val, [.sticky, .floating])
     }
 
-    func testParseUnknownLayout() {
+    @Test func testParseUnknownLayout() {
         switch parseCommand("layout bogus") {
-            case .cmd, .help: XCTFail("Expected failure")
+            case .cmd, .help: Issue.record(Comment(rawValue: "Expected failure"))
             case .failure: break
         }
     }

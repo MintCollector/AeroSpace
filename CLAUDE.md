@@ -9,7 +9,22 @@ make check          # swift build --arch arm64
 make build-release  # Xcode release build → .release/
 make deploy         # build-release, then install: kill, rsync bundle to /Applications, restart
 make install        # install the existing .release/ build WITHOUT rebuilding (rsync + restart only)
+make upstream-status  # commits behind/ahead upstream/main, and how many files a merge would conflict in
 ```
+
+The build needs swiftly with the toolchain in `.swift-version` (`swiftly install`). A shell without it
+fails with "swiftly is not installed": export `SWIFTLY_HOME_DIR`, `SWIFTLY_BIN_DIR`,
+`SWIFTLY_TOOLCHAINS_DIR` and put `~/.swiftly/bin` on `PATH` first.
+
+Tests are swift-testing (`@Suite(.serializedGlobally)`, `@Test`); `assertEquals` records swift-testing
+issues, so it doesn't fail an XCTest test. New suites follow the existing ones.
+
+### Syncing upstream
+
+Merge, never rebase (the fork is public). `make upstream-status` shows the size of the next merge; with many
+conflicts, merge in stages at upstream commits that keep each conflict set small. Take upstream's names and
+structure, then put the fork's behaviour back on top: no aliases for old names. Fork tests that merge cleanly
+into a file upstream rewrote can lose `@Test`: check `grep -n '^    func test'` in the test files.
 
 `make deploy` is the one to use after code changes — it rebuilds first. `make install` only copies
 the pre-built `.release/`, so it ships stale code unless you ran `build-release` yourself first.
@@ -49,6 +64,11 @@ bash script/generate-cmd-help.sh
   - `isWindowHeuristic()` — real window vs popup
   - `isDialogHeuristic()` — real window vs floating dialog (fullscreen button heuristic + exception list)
 - Window detection: `Sources/AppBundle/tree/MacWindow.swift` (`getOrRegister`)
+- Window ids: `window-id` is AeroSpace's own (`OpaqueWindowId`), numbered from 1 on every start;
+  `window-id-native` is macOS's `CGWindowID`. Each `MacApp` maps them (`windowIdMapping`). A native tab
+  group (Finder, Terminal) keeps one `window-id` while its `window-id-native` follows the front tab
+  (upstream's tombstones, `nonidempotentNativeTabSwapHeuristic`). aero-helper and keep-windows key
+  windows by `window-id-native` so they survive a restart.
 - Refresh cycle: `Sources/AppBundle/layout/refresh.swift` (`runHeavyCompleteRefreshSession`)
 - Layout normalization: `Sources/AppBundle/normalizeLayoutReason.swift` (includes `validateStillPopups()`)
 - Containers: workspace (floating), TilingContainer (tiled), macosPopupWindowsContainer (unmanaged/popups)
