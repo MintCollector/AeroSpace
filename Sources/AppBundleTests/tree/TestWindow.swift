@@ -5,6 +5,7 @@ import Common
 final class TestWindow: Window, CustomStringConvertible {
     private var _rect: Rect?
     var isMacosFullscreenForTest = false
+    var isHiddenInCornerForTest = false
     var onGetAxRect: (@MainActor () -> Void)?
     private var customTitle: String?
 
@@ -62,6 +63,8 @@ final class TestWindow: Window, CustomStringConvertible {
     }
 
     override func isMacosFullscreen(_ cm: CancellationMode) async throws -> Bool { isMacosFullscreenForTest }
+
+    override var isHiddenInCorner: Bool { isHiddenInCornerForTest || super.isHiddenInCorner }
 
     override func setAxFrame(_ topLeft: Point?, _ size: CGSize?) {
         let cur = _rect ?? Rect(topLeftX: 0, topLeftY: 0, width: 0, height: 0)
