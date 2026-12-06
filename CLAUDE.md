@@ -84,7 +84,7 @@ bash script/generate-cmd-help.sh
   `workspace --auto-back-and-forth` uses it too): `Sources/AppBundle/monitorWorkspaceHistory.swift` records the workspaces
   each monitor showed, in every refresh session (`checkOnFocusChangedCallbacks_nonCancellable`), skipping dot workspaces
   (`.scratchpad`); `workspace`/`move-node-to-workspace` `next|prev` skip them too (`getNextPrevWorkspace`, unless the
-  list comes from stdin). aero-helper has no back-and-forth of its own: ctrl-enter's `aero-helper workspace-back-and-forth`
+  list comes from stdin). aero-helper has no back-and-forth of its own: meh-space's `aero-helper workspace-back-and-forth`
   reaches this command through `aero-helper run`.
 - Mouse-follow suppression (fork-only): `Sources/AppBundle/mouseFollowSuppression.swift`. For 1 s after aero-helper stamps
   `mouse-follow-suppressed-at` in the `com.apple.aerospace` defaults (it does before acting on a click in its UI), `move-mouse`
