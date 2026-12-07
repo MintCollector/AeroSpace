@@ -1,4 +1,5 @@
 @testable import AppBundle
+import Common
 import Testing
 
 @MainActor
@@ -164,5 +165,13 @@ struct TreeNodeTest {
         config.enableNormalizationFlattenContainers = true
         workspace.normalizeContainers()
         #expect(workspace.rootTilingContainer.children.singleOrNil() is TestWindow)
+    }
+}
+
+@Suite struct LazyStacktraceTest {
+    @Test func testSymbolicatesTheFramesWhereItWasTaken() {
+        let text = LazyStacktrace().symbolicate()
+        #expect(text.split(separator: "\n").count > 3)
+        #expect(text.contains("LazyStacktraceTest"))
     }
 }

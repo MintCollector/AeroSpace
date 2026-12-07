@@ -60,6 +60,10 @@ final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
     @MainActor static func forceAssignWorkspaces() {
         for wsName in config.workspaceToMonitorForceAssignment.keys {
             let ws = Workspace.get(byName: wsName)
+            // Fork: this runs on every refresh, several times per command. Re-binding a workspace already on its
+            // monitor costs a stacktrace (unbindIfBound), reorders the monitor's workspaces and makes it the most recent
+            if let monitor = ws.forceAssignedMonitorInfo,
+               ws.parent === monitor.toMonitorOrRearrangeMonitors().getWorkspacesContainerOrCreate() { continue }
             check(ws.forceAssignedMonitorInfo?.bindWorkspace(ws) != false)
         }
     }

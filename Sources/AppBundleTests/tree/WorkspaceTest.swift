@@ -24,6 +24,33 @@ struct WorkspaceTest {
         assertEquals(container.children.filterIsInstance(of: Workspace.self).count { $0.name == "a" }, 1)
     }
 
+    // forceAssignWorkspaces runs on every refresh, several times per command. Re-binding a workspace that is already
+    // on its monitor is pure cost, and it reorders the monitor's workspaces
+    @Test func testForceAssignLeavesAWorkspaceAlreadyOnItsMonitorAlone() {
+        config.workspaceToMonitorForceAssignment = ["a": [.main]]
+        Workspace.forceAssignWorkspaces()
+        let other = Workspace.get(byName: "b")
+        #expect(other.focusWorkspace())
+        let container = mainMonitorInfo.toMonitorOrRearrangeMonitors().getWorkspacesContainerOrCreate()
+        #expect(container.mostRecentChild === other)
+        let order = container.children.map { ($0 as? Workspace)?.name }
+
+        Workspace.forceAssignWorkspaces()
+
+        #expect(container.mostRecentChild === other)
+        assertEquals(container.children.map { ($0 as? Workspace)?.name }, order)
+    }
+
+    @Test func testForceAssignStillMovesAWorkspaceToItsMonitor() {
+        let workspace = Workspace.get(byName: "a")
+        #expect(workspace.focusWorkspace())
+        config.workspaceToMonitorForceAssignment = ["a": [.main]]
+        workspace.unbindFromParent()
+        #expect(workspace.parent == nil)
+        Workspace.forceAssignWorkspaces()
+        #expect(workspace.nodeMonitorInfo?.rect.topLeftCorner == mainMonitorInfo.rect.topLeftCorner)
+    }
+
     @Test func testUpdateTrayTextAfterGarbageCollection() {
         _ = Workspace.get(byName: "a")
         Workspace.garbageCollectUnusedWorkspaces()

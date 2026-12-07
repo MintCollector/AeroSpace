@@ -112,6 +112,23 @@ public func throwT<T, E: Error>(_ error: E) throws(E) -> T { throw error }
 
 public func getStringStacktrace() -> String { Thread.callStackSymbols.joined(separator: "\n") }
 
+/// Fork: a stacktrace cheap enough to take on a hot path: return addresses only. `Thread.callStackSymbols` looks up a
+/// symbol for every frame, which costs about a millisecond; `symbolicate` does that later, only when it's shown
+public struct LazyStacktrace: Sendable {
+    private let addresses: [UInt]
+
+    public init() { addresses = Thread.callStackReturnAddresses.map(\.uintValue) }
+
+    public func symbolicate() -> String {
+        var pointers = addresses.map { UnsafeMutableRawPointer(bitPattern: $0) }
+        guard let symbols = unsafe backtrace_symbols(&pointers, Int32(pointers.count)) else {
+            return addresses.lazy.map { "0x" + String($0, radix: 16) }.joined(separator: "\n")
+        }
+        defer { unsafe free(symbols) }
+        return (0 ..< pointers.count).lazy.map { unsafe symbols[$0].map { unsafe String(cString: $0) } ?? "?" }.joined(separator: "\n")
+    }
+}
+
 @inlinable public func die(_ message: String = "", fileId: MyFileId = #myFileId) -> Never {
     dieT(message, fileId: fileId)
 }
