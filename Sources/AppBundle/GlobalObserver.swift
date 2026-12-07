@@ -17,7 +17,10 @@ enum GlobalObserver {
         let activatedPid = activatedApp?.resolvedProcessIdentifier
         let activatedBundleId = activatedApp?.bundleIdentifier
         let activatedAppName = activatedApp?.localizedName
+        let notifiedPid = activatedApp?.processIdentifier
         Task.startUnstructured { @MainActor in
+            // Fork: the app launched, quit or came to the front: read its activation policy again
+            if let notifiedPid { forgetCachedActivationPolicy(pid: notifiedPid) }
             if !TrayMenuModel.shared.isEnabled { return }
             if notifName == NSWorkspace.didActivateApplicationNotification.rawValue {
                 // The activation IS the focus steal for windows under no-focus suppression
