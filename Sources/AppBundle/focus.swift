@@ -185,6 +185,8 @@ extension Workspace {
         skipCallbackMoveMouse = readMouseFollowSuppressed()
     }
     defer { skipCallbackMoveMouse = false }
+    isRunningFocusCallbacks = true
+    defer { isRunningFocusCallbacks = false }
     if hasFocusChanged {
         _ = await onFocusChanged(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, focus)
     }

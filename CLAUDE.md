@@ -90,6 +90,10 @@ bash script/generate-cmd-help.sh
   `mouse-follow-suppressed-at` in the `com.apple.aerospace` defaults (it does before acting on a click in its UI), `move-mouse`
   run by `on-focus-changed` / `on-focused-monitor-changed` is a no-op (`skipCallbackMoveMouse`, set in
   `checkOnFocusChangedCallbacks_nonCancellable`). Key bindings and the CLI still move the mouse.
+- Mouse follow after layout (fork-only): `Sources/AppBundle/mouseFollowAfterLayout.swift`. Focus callbacks run before
+  layout, so a new tiled window still has the frame its app drew (a browser opens one on top of the old window). A
+  callback's `move-mouse window-*-center` aimed at a tiled window layout hasn't placed yet waits
+  (`pendingCallbackMoveMouse`, 1 s) and runs at the end of `layoutWorkspaces()` with the tiled rect.
 - `recheck` rules (fork-only, `recheck = until-matched|every-match|every-change` on an `on-window-detected` rule):
   `Sources/AppBundle/windowRuleRecheck.swift`. Rules run only in the check pass at the end of
   `runHeavyCompleteRefreshSession`; title notifications (`AxWindow.new`, best effort) check in memory and start a

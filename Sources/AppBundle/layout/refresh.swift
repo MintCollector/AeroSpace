@@ -244,6 +244,7 @@ private func layoutWorkspaces() async throws {
     TabHeadersPanelController.shared.refresh(with: tabHeaderSnapshots)
 
     await refreshFocusedWindowBorder()
+    await flushPendingCallbackMoveMouse() // A focus callback's move-mouse that waited for this layout
 }
 
 /// Hides the windows of invisible workspaces, sticky ones excepted
