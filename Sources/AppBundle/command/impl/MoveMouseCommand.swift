@@ -10,6 +10,16 @@ struct MoveMouseCommand: Command {
         if skipCallbackMoveMouse { return .succ }
         let mouse = mouseLocation
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
+        // A focus callback aimed at a tiled window layout hasn't placed yet: move after layout (mouseFollowAfterLayout.swift)
+        let isWindowTarget = args.mouseTarget.val == .windowLazyCenter || args.mouseTarget.val == .windowForceCenter
+        if isRunningFocusCallbacks, isWindowTarget, let window = target.windowOrNil, window.isAwaitingFirstTilingLayout {
+            pendingCallbackMoveMouse = PendingCallbackMoveMouse(
+                windowId: window.windowId,
+                lazy: args.mouseTarget.val == .windowLazyCenter,
+                since: Date(),
+            )
+            return .succ
+        }
         switch args.mouseTarget.val {
             case .windowLazyCenter:
                 guard let rect = await windowSubjectRectOrReportError(target, io) else { return .fail }
@@ -41,18 +51,20 @@ struct MoveMouseCommand: Command {
 }
 
 private func moveMouse(_ io: CmdIo, _ point: Point) -> BinaryExitCode {
+    postMouseMove(point) ? .succ : .fail(io.err("Failed to move mouse"))
+}
+
+@discardableResult
+func postMouseMove(_ point: Point) -> Bool {
     let event = CGEvent(
         mouseEventSource: nil,
         mouseType: CGEventType.mouseMoved,
         mouseCursorPosition: point.asCGPoint,
         mouseButton: CGMouseButton.left,
     )
-    switch event {
-        case nil: return .fail(io.err("Failed to move mouse"))
-        case let event?:
-            event.post(tap: CGEventTapLocation.cghidEventTap)
-            return .succ
-    }
+    guard let event else { return false }
+    event.post(tap: CGEventTapLocation.cghidEventTap)
+    return true
 }
 
 @MainActor
