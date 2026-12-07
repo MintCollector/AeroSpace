@@ -271,8 +271,9 @@ final class MacApp: AbstractApp {
     func setAxFrame(_ windowId: OpaqueWindowId, _ topLeft: Point?, _ size: CGSize?) {
         setFrameJobs.removeValue(forKey: windowId)?.cancel()
         let appName = name ?? "?"
-        setFrameJobs[windowId] = withWindowAsync(windowId, .cancellable) { [axApp] window, job in
+        setFrameJobs[windowId] = withAxWindowAsync(windowId, .cancellable) { [axApp] axWindow, job in
             guard let axApp = axApp.threadGuardedOrNil else { return }
+            let window = axWindow.ax
             // Writes are slow and fire kAXMoved/kAXResized, which start yet another refresh. Upstream #2369
             let current = AppBundle::getAxRect(window: window)
             let want = "\(topLeft.map { "\(Int($0.x)),\(Int($0.y))" } ?? "-") \(size.map { "\(Int($0.width))x\(Int($0.height))" } ?? "-")"
@@ -280,6 +281,12 @@ final class MacApp: AbstractApp {
                 frameLog("win \(windowId) \(appName) want \(want) had \(current.frameLogText) -> skip")
                 return
             }
+            // Fork: see PositionOnlyWrite
+            if size == nil, let topLeft, axWindow.lastPositionOnlyWrite?.matches(asked: topLeft, current: current) == true {
+                frameLog("win \(windowId) \(appName) want \(want) had \(current.frameLogText) -> skip (landed there last time)")
+                return
+            }
+            axWindow.lastPositionOnlyWrite = nil
             do {
                 try disableAnimations(app: axApp, job) {
                     try setFrame(window, topLeft, size, job)
@@ -288,7 +295,18 @@ final class MacApp: AbstractApp {
                 frameLog("win \(windowId) \(appName) want \(want) had \(current.frameLogText) -> cancelled mid-write, now \(AppBundle::getAxRect(window: window).frameLogText)")
                 throw error
             }
-            frameLog("win \(windowId) \(appName) want \(want) had \(current.frameLogText) -> wrote, now \(AppBundle::getAxRect(window: window).frameLogText)")
+            let landed = AppBundle::getAxRect(window: window)
+            if size == nil, let topLeft, let landed {
+                axWindow.lastPositionOnlyWrite = PositionOnlyWrite(asked: topLeft, landed: Point(x: landed.topLeftX, y: landed.topLeftY))
+            }
+            frameLog("win \(windowId) \(appName) want \(want) had \(current.frameLogText) -> wrote, now \(landed.frameLogText)\(frameContext(current))")
+            if let size, let landed, abs(landed.width - size.width) >= 1 || abs(landed.height - size.height) >= 1 {
+                // The size didn't take: does it take later on its own (the app was busy), or never?
+                nonisolated(unsafe) let late = window
+                DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(300)) {
+                    frameLog("win \(windowId) \(appName) size didn't take; 300 ms later \(AppBundle::getAxRect(window: late).frameLogText)\(frameContext(nil))")
+                }
+            }
         }
     }
 
@@ -602,6 +620,15 @@ final class MacApp: AbstractApp {
             try? body(window.ax, job)
         } ?? .cancelled
     }
+
+    /// Like withWindowAsync, with the window's AX-thread state as well
+    private func withAxWindowAsync(_ windowId: OpaqueWindowId, _ cm: CancellationMode, _ body: @Sendable @escaping (AxWindow, RunLoopJob) throws -> ()) -> RunLoopJob {
+        guard let nativeWindowId = windowIdMapping.forward[windowId] else { return .cancelled }
+        return thread?.runInLoopAsync(job: RunLoopJob(cm)) { [windows] job in
+            guard let window = windows.threadGuardedOrNil?[nativeWindowId] else { return }
+            try? body(window, job)
+        } ?? .cancelled
+    }
 }
 
 func performNativeFocus(
@@ -640,6 +667,8 @@ private final class AxWindow {
     let windowId: UInt32
     let ax: AXUIElement
     let fingerprint: AxNativeTabGroupFingerprint
+    /// Fork: only read and written on the app's AX thread. See PositionOnlyWrite
+    var lastPositionOnlyWrite: PositionOnlyWrite? = nil
     // periphery:ignore
     private let axSubscriptions: [AxSubscription] // keep subscriptions in memory
 
@@ -761,6 +790,21 @@ private func frameLog(_ msg: String) {
         formatter.dateFormat = "HH:mm:ss.SSS"
         frameLogFile?.write(Data("\(formatter.string(from: now)) \(msg)\n".utf8))
     }
+}
+
+/// Is the mouse button down, and which display holds the middle of the window before the write
+private func frameContext(_ before: Rect?) -> String {
+    let mouseDown = CGEventSource.buttonState(.combinedSessionState, button: .left)
+    var display = "?"
+    if let before {
+        var id: CGDirectDisplayID = 0
+        var count: UInt32 = 0
+        let center = CGPoint(x: before.topLeftX + before.width / 2, y: before.topLeftY + before.height / 2)
+        if unsafe CGGetDisplaysWithPoint(center, 1, &id, &count) == .success, count > 0 {
+            display = "\(id) \(CGDisplayPixelsWide(id))px wide"
+        }
+    }
+    return " [mouse \(mouseDown ? "DOWN" : "up"), middle was on display \(display)]"
 }
 
 extension Optional<Rect> {
