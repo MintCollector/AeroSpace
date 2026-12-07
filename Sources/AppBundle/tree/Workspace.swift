@@ -8,9 +8,6 @@ final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
     nonisolated private let nameLogicalSegments: StringLogicalSegments
     /// Active `workspace --view-toggle` merges hosted by this workspace (ephemeral, in-memory only)
     var viewToggledStates: [ViewToggleState] = []
-    /// workspace-sections: the layout `layout --root` gave the sections, for the sections to come.
-    /// nil: default-root-container-layout
-    var newSectionLayout: Layout? = nil
 
     @MainActor private init(_ name: String) {
         self.name = name

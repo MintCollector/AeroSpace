@@ -6,8 +6,6 @@ final class TilingContainer: TreeNode, NonLeafTreeNodeObject { // todo consider 
     private var _layout: Layout
     var lifeStatus: TilingContainerLifeStatus = .alive // todo tighten its visibility
     var orientation: Orientation { _orientation }
-    /// workspace-sections: the name of the section this container is. Only children of a workspace's root are sections
-    var section: String? = nil
     private var _scrollingIndex: Int = 0
     var scrollingIndex: Int {
         get { _scrollingIndex }
@@ -118,8 +116,6 @@ extension TilingContainer {
     func normalizeOppositeOrientationForNestedContainersRecursive(parentOrientation: Orientation?) {
         switch lifeStatus {
             case .deadOrInvisible: return
-            // A section's orientation is its own: the row of sections is always side by side (workspace-sections)
-            case .alive where section != nil: break
             case .alive: _orientation = parentOrientation?.opposite ?? orientation
             case .mustBeFlattened: _orientation = parentOrientation ?? orientation
         }

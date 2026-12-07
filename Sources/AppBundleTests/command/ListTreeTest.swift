@@ -15,7 +15,7 @@ final class ListTreeTest {
     @Test func testFieldVarKeysMatchHelperContract() {
         assertEquals(Set(ListTreeCommand.windowVars.map { $0.rawValue }), [
             "window-id", "window-id-native", "window-title", "window-is-fullscreen", "window-layout",
-            "window-x", "window-y", "window-width", "window-height", "window-section",
+            "window-x", "window-y", "window-width", "window-height",
             "app-name", "app-bundle-id", "app-pid", "app-exec-path", "app-bundle-path",
         ])
         assertEquals(Set(ListTreeCommand.workspaceVars.map { $0.rawValue }), [

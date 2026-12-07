@@ -15,10 +15,6 @@ struct JoinWithCommand: Command {
             return .fail(io.err("No windows in the specified direction"))
         }
         let joinWithTarget = parent.children[neighborIndex]
-        // workspace-sections: the next node over is another section
-        if (joinWithTarget as? TilingContainer)?.section != nil {
-            return .fail(io.err("join-with doesn't join windows of different sections. Use move or move-node-to-section"))
-        }
         switch joinWithTarget.tilingTreeNodeCasesOrDie().resolvedThroughMustBeFlattenedRecursive() {
             case .tilingContainer(let container):
                 return deepMoveIn(window: currentWindow, into: container, moveDirection: direction, io)

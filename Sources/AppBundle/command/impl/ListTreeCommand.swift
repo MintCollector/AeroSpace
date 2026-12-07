@@ -9,7 +9,7 @@ struct ListTreeCommand: Command {
     // Window app-* vars resolve against the window's app via expandFormatVar's (.window, .app) bridge.
     static let windowVars: [FormatVar] = [
         .window(.windowId), .window(.windowIdNative), .window(.windowTitle), .window(.windowIsFullscreen), .window(.windowLayout),
-        .window(.windowX), .window(.windowY), .window(.windowWidth), .window(.windowHeight), .window(.windowSection),
+        .window(.windowX), .window(.windowY), .window(.windowWidth), .window(.windowHeight),
         .app(.appName), .app(.appBundleId), .app(.appPid), .app(.appExecPath), .app(.appBundlePath),
     ]
     /// List-tree-only keys: where the window sits in its workspace's layout, relative to the top-left
