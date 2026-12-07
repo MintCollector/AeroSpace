@@ -1,6 +1,5 @@
 extension Workspace {
     @MainActor func normalizeContainers() {
-        normalizeSections()
         let root = rootTilingContainer
         root.unbindEmptyAndFlattenContainersRecursive()
         if config.enableNormalizationBinaryTree {
@@ -21,11 +20,8 @@ extension TilingContainer {
     ///       Is it O(n^2) complexity?
     @MainActor fileprivate func unbindEmptyAndFlattenContainersRecursive() {
         if isRootContainer { // Special logic for root node to keep it always bound
-            // The scrolling root owns the viewport even when only one page remains, and the row of sections stays
-            // a row with one section (workspace-sections)
-            if let child = children.singleOrNil() as? TilingContainer, config.enableNormalizationFlattenContainers &&
-                !isScrollingRoot && rowSections == nil
-            {
+            // The scrolling root owns the viewport even when only one page remains
+            if let child = children.singleOrNil() as? TilingContainer, config.enableNormalizationFlattenContainers && !isScrollingRoot {
                 child.unbindFromParent()
                 for grandChild in child.children {
                     let data = grandChild.unbindFromParent()
@@ -37,7 +33,7 @@ extension TilingContainer {
                 (child as? TilingContainer)?.unbindEmptyAndFlattenContainersRecursive()
             }
             self.lifeStatus = .alive
-        } else if let child = children.singleOrNil(), config.enableNormalizationFlattenContainers && section == nil {
+        } else if let child = children.singleOrNil(), config.enableNormalizationFlattenContainers {
             child.unbindFromParent()
             let mru = parent?.mostRecentChild
             let previousBinding = unbindFromParent() // Kill the current node
@@ -48,9 +44,6 @@ extension TilingContainer {
             } else {
                 child.markAsMostRecentChild()
             }
-        } else if section != nil, config.enableNormalizationFlattenContainers, let child = children.singleOrNil() as? TilingContainer {
-            absorb(child)
-            unbindEmptyAndFlattenContainersRecursive()
         } else {
             var inhabitedChildrenCount = 0
             for child in children {
@@ -60,31 +53,11 @@ extension TilingContainer {
             if children.isEmpty {
                 unbindFromParent()
             }
-            if section != nil {
-                lifeStatus = .alive // A section is never flattened, and new windows go to it (workspace-sections)
-            } else if inhabitedChildrenCount == 1 && config.enableNormalizationFlattenContainers {
+            if inhabitedChildrenCount == 1 && config.enableNormalizationFlattenContainers {
                 lifeStatus = .mustBeFlattened
             } else {
                 lifeStatus = inhabitedChildrenCount > 0 ? .alive : .deadOrInvisible
             }
-        }
-    }
-
-    /// A section with a single container takes its children, layout and orientation instead: the section can't be
-    /// replaced (workspace-sections)
-    @MainActor private func absorb(_ child: TilingContainer) {
-        let mru = parent?.mostRecentChild
-        let childMru = child.mostRecentChild
-        layout = child.layout
-        setOrientation(child.orientation)
-        for grandchild in child.children {
-            let binding = grandchild.unbindFromParent()
-            grandchild.bind(to: self, adaptiveWeight: binding.adaptiveWeight, index: INDEX_BIND_LAST)
-        }
-        child.unbindFromParent()
-        childMru?.markAsMostRecentChild()
-        if mru != self {
-            mru?.markAsMostRecentChild()
         }
     }
 

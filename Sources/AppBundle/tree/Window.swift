@@ -28,9 +28,6 @@ open class Window: TreeNode, Hashable {
     var layoutReason: LayoutReason = .standard
     var lifeStatus: WindowLifeStatus = .alive
     var isExplicitlyUnmanaged: Bool = false
-    /// workspace-sections: the section the window was in when its workspace last normalized. It goes back there when it
-    /// tiles again, and to the same section of another workspace
-    var lastSection: String? = nil
     var lastFocusedAt: UInt64 = 0 // Monotonically increasing value, 0 means never focused
     private var prevUnhiddenProportionalPositionInsideWorkspaceRect: Point?
     /// Where the window was on screen when it was hidden in a corner. Read only while `isHiddenInCorner`

@@ -58,14 +58,6 @@ extension TreeNode {
             case .tilingContainer(let container):
                 lastAppliedLayoutPhysicalRect = physicalRect
                 lastAppliedLayoutVirtualRect = virtual
-                if let sections = container.rowSections {
-                    for f in container.sectionFrames(point, height: height, virtual: virtual,
-                                                     gaps: context.resolvedGaps, sections: sections)
-                    {
-                        try await f.child.layoutRecursive(f.point, width: f.width, height: f.height, virtual: f.virtual, context)
-                    }
-                    return
-                }
                 // Restore every page/tab as overlapping windows without changing their saved layout or weights.
                 let layout = !TrayMenuModel.shared.isEnabled && (container.layout == .scrolling || container.layout == .tabs)
                     ? Layout.accordion : container.layout
@@ -202,35 +194,6 @@ extension TilingContainer {
             }
         }
         return frames
-    }
-
-    /// Where each section of the row of sections goes (workspace-sections). The row is cut by the sections' widths. An
-    /// empty section that collapses gives its width to the default section, one that doesn't keeps an empty slot
-    /// (`WorkspaceSections.slots`). Slots are apart by the inner gap, like tiles. The row's width is `virtual`'s. Pure
-    @MainActor
-    func sectionFrames(_ point: Point, height: CGFloat, virtual: Rect, gaps: ResolvedGaps,
-                       sections: WorkspaceSections) -> [ChildFrame]
-    {
-        var shown: [String: TilingContainer] = [:]
-        for case let container as TilingContainer in children where !container.layoutChildren.isEmpty {
-            if let name = container.section { shown[name] = container }
-        }
-        let slots = sections.slots(in: virtual, shown: Set(shown.keys))
-        let rawGap = gaps.inner.get(.h).toDouble()
-        return slots.indices.compactMap { i in
-            guard let container = shown[slots[i].section.name] else { return nil }
-            let left = i == 0 ? 0 : rawGap / 2
-            let right = i == slots.indices.last ? 0 : rawGap / 2
-            let slot = slots[i].rect
-            return ChildFrame(
-                child: container,
-                point: Point(x: point.x + slot.topLeftX - virtual.topLeftX + left, y: point.y),
-                width: slot.width - left - right,
-                height: height,
-                virtual: slot,
-                weight: slot.width,
-            )
-        }
     }
 
     /// Where each child of an `accordion` container goes. Pure.
