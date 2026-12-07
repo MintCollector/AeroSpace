@@ -151,10 +151,12 @@ private func refresh() async throws {
     // (windows with no closed-windows-cache record) lands deterministically instead of in Swift
     // dictionary key order. The cache-restore path overrides this when it has a record. The sort is
     // global across all apps because a workspace's windows interleave by screen position, not by app.
-    let cgSnapshot = readCgWindowSnapshot()
     let toRegister = mapping.flatMap { app, windows in
         windows.map { (app: app, windowId: $0.key, lifeStatus: $0.value) }
     }
+    // Only new windows need the order. Most refreshes have none: skip the WindowServer round trip then
+    let hasNewWindows = toRegister.contains { MacWindow.allWindowsMap[$0.windowId] == nil }
+    let cgSnapshot = hasNewWindows ? readCgWindowSnapshot() : [:]
     let rectOf: (_ entry: (app: MacApp, windowId: OpaqueWindowId, lifeStatus: WindowLifeStatus)) -> Rect? = { entry in
         entry.app.nativeWindowId(of: entry.windowId).flatMap { cgSnapshot[$0]?.rect }
     }
