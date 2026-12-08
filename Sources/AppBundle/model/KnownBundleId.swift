@@ -3,6 +3,7 @@ enum KnownBundleId: String, Equatable {
     case _1password = "com.1password.1password"
     case activityMonitor = "com.apple.ActivityMonitor"
     case alacritty = "org.alacritty"
+    case ardia = "com.ardia.browser"
     case braveBrowser = "com.brave.Browser"
     case chrome = "com.google.Chrome"
     case cleanshotx = "pl.maketheweb.cleanshotx"
