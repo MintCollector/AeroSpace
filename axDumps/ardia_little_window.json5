@@ -1,0 +1,107 @@
+// Ardia "Little Ardia" mini browser window: subrole AXSystemFloatingWindow, opened from links in other apps
+{
+  "AXActivationPoint" : "<AXValue 0x7b8fc15410> {value = x:-1.000000 y:1441.000000 type = kAXValueCGPointType}",
+  "AXCancelButton" : null,
+  "AXCloseButton" : {
+    "AXEnabled" : 1,
+    "AXParent" : "AXUIElement(windowId_native=32481, title=\"Ardia\", role=\"AXWindow\", subrole=\"AXSystemFloatingWindow\")",
+    "AXRole" : "AXButton",
+    "AXSubrole" : "AXCloseButton",
+    "AXTitle" : null,
+    "AXTopLevelUIElement" : "AXUIElement(windowId_native=32481, title=\"Ardia\", role=\"AXWindow\", subrole=\"AXSystemFloatingWindow\")",
+    "AXWindow" : "AXUIElement(windowId_native=32481, title=\"Ardia\", role=\"AXWindow\", subrole=\"AXSystemFloatingWindow\")",
+    "Aero.AxFailed" : "get.AXTitle(noValue)",
+    "Aero.AxIgnored" : "AXFrame, AXSize, AXFocused, AXHelp, AXPosition, AXRoleDescription, AXEdited"
+  },
+  "AXDefaultButton" : null,
+  "AXDocument" : "",
+  "AXFocused" : 0,
+  "AXFrame" : "<AXValue 0x7b8eac9880> {value = x:2110.000000 y:415.000000 w:900.000000 h:640.000000 type = kAXValueCGRectType}",
+  "AXFullScreen" : 0,
+  "AXFullScreenButton" : null,
+  "AXGrowArea" : null,
+  "AXMain" : 1,
+  "AXMinimizeButton" : {
+    "AXEnabled" : 1,
+    "AXParent" : "AXUIElement(windowId_native=32481, title=\"Ardia\", role=\"AXWindow\", subrole=\"AXSystemFloatingWindow\")",
+    "AXRole" : "AXButton",
+    "AXSubrole" : "AXMinimizeButton",
+    "AXTitle" : null,
+    "AXTopLevelUIElement" : "AXUIElement(windowId_native=32481, title=\"Ardia\", role=\"AXWindow\", subrole=\"AXSystemFloatingWindow\")",
+    "AXWindow" : "AXUIElement(windowId_native=32481, title=\"Ardia\", role=\"AXWindow\", subrole=\"AXSystemFloatingWindow\")",
+    "Aero.AxFailed" : "get.AXTitle(noValue)",
+    "Aero.AxIgnored" : "AXFrame, AXSize, AXFocused, AXHelp, AXPosition, AXRoleDescription"
+  },
+  "AXMinimized" : 0,
+  "AXModal" : 0,
+  "AXParent" : "<AXUIElement Application 0x7b8eab4930> {pid=28847}",
+  "AXPosition" : "<AXValue 0x7b8fc15410> {value = x:2110.000000 y:415.000000 type = kAXValueCGPointType}",
+  "AXProxy" : null,
+  "AXRole" : "AXWindow",
+  "AXSections" : [
+    "{\n    SectionDescription = Content;\n    SectionObject = \"<AXUIElement 0x7b8eab5470> {pid=28847}\";\n    SectionUniqueID = AXContent;\n}",
+    "{\n    SectionObject = \"<AXUIElement 0x7b8eab4930> {pid=28847}\";\n    SectionUniqueID = AXContainer;\n}"
+  ],
+  "AXSize" : "<AXValue 0x7b8fc15410> {value = w:900.000000 h:640.000000 type = kAXValueCGSizeType}",
+  "AXSubrole" : "AXSystemFloatingWindow",
+  "AXTitle" : "Ardia",
+  "AXTitleUIElement" : null,
+  "AXToolbarButton" : null,
+  "AXZoomButton" : {
+    "AXEnabled" : 1,
+    "AXParent" : "AXUIElement(windowId_native=32481, title=\"Ardia\", role=\"AXWindow\", subrole=\"AXSystemFloatingWindow\")",
+    "AXRole" : "AXButton",
+    "AXSubrole" : "AXZoomButton",
+    "AXTitle" : null,
+    "AXTopLevelUIElement" : "AXUIElement(windowId_native=32481, title=\"Ardia\", role=\"AXWindow\", subrole=\"AXSystemFloatingWindow\")",
+    "AXWindow" : "AXUIElement(windowId_native=32481, title=\"Ardia\", role=\"AXWindow\", subrole=\"AXSystemFloatingWindow\")",
+    "Aero.AxFailed" : "get.AXTitle(noValue)",
+    "Aero.AxIgnored" : "AXFrame, AXSize, AXFocused, AXChildren, AXHelp, AXPosition, AXRoleDescription"
+  },
+  "Aero.AXApp" : {
+    "AXExtrasMenuBar" : null,
+    "AXFocusedUIElement" : "AXUIElement(windowId_native=32481, title=\"Example Domain\", role=\"AXWebArea\", subrole=nil)",
+    "AXFocusedWindow" : "AXUIElement(windowId_native=32481, title=\"Ardia\", role=\"AXWindow\", subrole=\"AXSystemFloatingWindow\")",
+    "AXFrame" : null,
+    "AXFrontmost" : 0,
+    "AXFunctionRowTopLevelElements" : [
+
+    ],
+    "AXMainWindow" : "AXUIElement(windowId_native=32481, title=\"Ardia\", role=\"AXWindow\", subrole=\"AXSystemFloatingWindow\")",
+    "AXMenuBar" : "<AXUIElement 0x7b8eab4930> {pid=28847}",
+    "AXPosition" : null,
+    "AXRole" : "AXApplication",
+    "AXSize" : null,
+    "AXTitle" : "Ardia",
+    "AXWindows" : [
+      "AXUIElement(windowId_native=32481, title=\"Ardia\", role=\"AXWindow\", subrole=\"AXSystemFloatingWindow\")",
+      "AXUIElement(windowId_native=31538, title=\"Ardia\", role=\"AXWindow\", subrole=\"AXStandardWindow\")"
+    ],
+    "Aero.AxFailed" : "isWritable.AXFunctionRowTopLevelElements(failure), get.AXFrame(attributeUnsupported), isWritable.AXFrame(failure), get.AXExtrasMenuBar(noValue), isWritable.AXExtrasMenuBar(failure), get.AXSize(attributeUnsupported), isWritable.AXSize(attributeUnsupported), get.AXPosition(attributeUnsupported), isWritable.AXPosition(attributeUnsupported)",
+    "Aero.AxIgnored" : "AXChildren, AXChildrenInNavigationOrder, AXEnhancedUserInterface, AXPreferredLanguage, AXRoleDescription, AXHidden",
+    "Aero.AxWritable" : "AXFrontmost"
+  },
+  "Aero.App.appBundleId" : "com.ardia.browser",
+  "Aero.App.nsApp.activationPolicy" : "regular",
+  "Aero.App.nsApp.appBundlePath" : "file:///Applications/Ardia.app/",
+  "Aero.App.nsApp.execPath" : "file:///Applications/Ardia.app/Contents/MacOS/Ardia",
+  "Aero.App.version" : "151",
+  "Aero.App.versionShort" : "0.2.51-nightly.4",
+  "Aero.AxFailed" : "isWritable.AXFrame(failure), get.AXGrowArea(failure), isWritable.AXActivationPoint(failure), get.AXFullScreenButton(noValue), get.AXProxy(noValue), get.AXDefaultButton(noValue), get.AXTitleUIElement(noValue), get.AXCancelButton(noValue), get.AXToolbarButton(noValue)",
+  "Aero.AxIgnored" : "AXChildrenInNavigationOrder, AXChildren, AXRoleDescription",
+  "Aero.AxUiElementWindowType" : "dialog",
+  "Aero.AxUiElementWindowType_isDialogHeuristic" : true,
+  "Aero.AxWritable" : "AXPosition, AXSections, AXMain, AXMinimized, AXSize",
+  "Aero.macOS.version" : "Version 27.2.1 (Build 26B131)",
+  "Aero.on-window-detected" : [
+    {
+      "commands" : "exec-and-forget  /opt/homebrew/bin/aero-helper auto-place",
+      "matcher" : "true"
+    }
+  ],
+  "Aero.treeNodeParent" : "Optional(AppBundle.MacosPopupWindowsContainer)",
+  "Aero.windowId_native" : 32481,
+  "Aero.windowId_opaque" : "212",
+  "Aero.windowLevel" : "normalWindow",
+  "Aero.workspace" : null
+}

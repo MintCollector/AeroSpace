@@ -155,6 +155,14 @@ extension AxUiElementMock {
             return false
         }
 
+        // "Little Ardia" mini browser windows use AXSystemFloatingWindow, which the old heuristic treats as a popup.
+        // They have real window buttons, so manage them (isDialogHeuristic makes them float).
+        if id == .ardia && getIndividual(Ax.subroleAttr) == "AXSystemFloatingWindow" &&
+            getIndividual(Ax.closeButtonAttr) != nil
+        {
+            return true
+        }
+
         if id?.isFirefox != true {
             return isWindowHeuristicOld(axApp: axApp)
         }
